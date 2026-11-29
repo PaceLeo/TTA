@@ -1,0 +1,45 @@
+{
+  "physical_gpu_excluded": 1,
+  "reruns": {
+    "mvtec_cache": {
+      "physical_gpu": 2,
+      "images": 5354,
+      "cache": "artifacts/score_cache/winclip_vit_b16_nogpu1/mvtec"
+    },
+    "visa_cache": {
+      "physical_gpu": 2,
+      "images": 10821,
+      "action": "retained and reused"
+    },
+    "imagenet_validation_prior": {
+      "physical_gpu": 3,
+      "images": 50000,
+      "path": "artifacts/priors/imagenet_vit_b16_nogpu1.npz"
+    },
+    "stage1_analysis": {
+      "device": "cpu",
+      "output": "artifacts/stage1_nogpu1"
+    },
+    "stage2_intervention": {
+      "physical_gpu": 3,
+      "output": "artifacts/stage2_nogpu1"
+    },
+    "sample_size_analysis": {
+      "device": "cpu",
+      "bootstrap_replicates": 1000,
+      "output": "artifacts/sample_size_nogpu1"
+    }
+  },
+  "old_vs_rerun_mvtec_cache": {
+    "images_compared": 5354,
+    "max_absolute_difference": 0.0,
+    "compared_fields": [
+      "global_features",
+      "patch_features",
+      "global_logits",
+      "patch_logits",
+      "image_max_logits"
+    ],
+    "record_order_identical": true
+  }
+}

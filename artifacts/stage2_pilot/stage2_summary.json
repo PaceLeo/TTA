@@ -1,0 +1,50 @@
+[
+  {
+    "dataset": "mvtec",
+    "categories": [
+      "bottle",
+      "cable",
+      "metal_nut"
+    ],
+    "variant_names": [
+      "correct",
+      "hypernym",
+      "misspelling",
+      "object",
+      "other_category",
+      "random_string"
+    ],
+    "prompt_prediction_fit": null,
+    "observed_prompt_effect": {
+      "n_interventions": 23,
+      "mean_absolute_q99_shift": 0.025231403683352728,
+      "ci_excludes_zero_count": 18,
+      "variant_type_medians": {
+        "correct": 0.0,
+        "hypernym": -0.0038068490102887154,
+        "misspelling": 0.033573463559150696,
+        "object": 0.05771315097808838,
+        "other_category": -0.012211637571454048,
+        "random_string": 0.013221070170402527
+      }
+    },
+    "cross_category_q99_std": {
+      "correct": 0.08675243002789426,
+      "object": 0.11424138834309763
+    },
+    "loco_fpr_variance": {
+      "correct": 0.2202066115702479,
+      "misspelling": 0.22222222222222224,
+      "object": 0.16227731864095496,
+      "other_category": 0.22222222222222224,
+      "random_string": 0.21026629935720845
+    },
+    "prompt_embeddings_directory": "/home/aiadmin/pace/cnsr-net-post/artifacts/stage2_pilot/mvtec/prompt_embeddings",
+    "object_prompt_q99_std": 0.11424138834309763,
+    "correct_prompt_q99_std": 0.08675243002789426,
+    "object_prompt_loco_fpr_variance": 0.16227731864095496,
+    "correct_prompt_loco_fpr_variance": 0.2202066115702479,
+    "interpretation": "Object-neutral results use the same WinCLIP prompt ensemble with the noun 'object'; they are not AnomalyCLIP model results.",
+    "prior_available": false
+  }
+]

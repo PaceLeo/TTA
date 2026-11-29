@@ -1,0 +1,10 @@
+{
+  "eligible_categories": 14,
+  "macro_full_train_q95_test_fpr": 0.10050430876041792,
+  "macro_n200_median_test_fpr": 0.10050430876041792,
+  "macro_fpr_difference": 0.0,
+  "median_signed_threshold_error_train_sd": 0.0012080935130290606,
+  "median_abs_threshold_error_train_sd": 0.004849900757917077,
+  "categories_test_fpr_above_8pct_using_full_q95": 8,
+  "categories_test_fpr_above_8pct_using_n200_q95": 8
+}

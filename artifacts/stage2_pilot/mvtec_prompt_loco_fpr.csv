@@ -1,0 +1,16 @@
+dataset,variant,variant_type,variant_key,replacement_category,category,threshold_logit,calibration_macro_fpr,heldout_fpr
+mvtec,correct,correct,correct,,bottle,0.22248174250125885,0.04999999999999999,0.0
+mvtec,correct,correct,correct,,cable,0.22248174250125885,0.04999999999999999,0.0
+mvtec,correct,correct,correct,,metal_nut,0.13149015605449677,0.04910714285714285,0.9954545454545455
+mvtec,misspelling,misspelling,misspelling,,bottle,0.3160209655761719,0.04999999999999999,0.0
+mvtec,misspelling,misspelling,misspelling,,cable,0.3160209655761719,0.04999999999999999,0.0
+mvtec,misspelling,misspelling,misspelling,,metal_nut,0.17317919433116913,0.04910714285714285,1.0
+mvtec,object,object,object,,bottle,0.2775220572948456,0.04999999999999999,0.0
+mvtec,object,object,object,,cable,0.2775220572948456,0.04999999999999999,0.0
+mvtec,object,object,object,,metal_nut,0.20872372388839722,0.04910714285714285,0.8545454545454545
+mvtec,other_category,other_category,other_category,,bottle,0.2546760141849518,0.04999999999999999,0.0
+mvtec,other_category,other_category,other_category,,cable,0.2546760141849518,0.04999999999999999,0.0
+mvtec,other_category,other_category,other_category,,metal_nut,0.12694324553012848,0.04910714285714285,1.0
+mvtec,random_string,random_string,random_string,,bottle,0.24375535547733307,0.04999999999999999,0.0
+mvtec,random_string,random_string,random_string,,cable,0.24375535547733307,0.04999999999999999,0.0
+mvtec,random_string,random_string,random_string,,metal_nut,0.15398088097572327,0.04910714285714285,0.9727272727272728

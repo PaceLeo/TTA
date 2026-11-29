@@ -1,0 +1,33 @@
+# Python-generated files
+__pycache__/
+*.py[cod]
+build/
+dist/
+wheels/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local environments and editor files
+.venv/
+*.swp
+
+# Local credentials and datasets
+/github_token.txt
+.env
+.env.*
+/dataset/
+
+# Model checkpoints
+/weights/
+
+# Large generated feature and score caches
+/artifacts/score_cache/
+/artifacts/realiad_drift_features_v1/
+/artifacts/realiad_drift_streams_v1/
+/artifacts/realiad_fewshot_stream_v1/dinov2_patch_features_fp16/
+/artifacts/realiad_fewshot_stream_v1/sequences.csv
+/artifacts/**/*.pt
+/artifacts/**/*.pth
+/artifacts/**/*.npy

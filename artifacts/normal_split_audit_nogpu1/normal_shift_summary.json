@@ -1,0 +1,121 @@
+{
+  "datasets": [
+    {
+      "dataset": "mvtec",
+      "category_count": 15,
+      "preprocessing_verification": {
+        "dataset": "mvtec",
+        "cache_preprocessing": "Compose(\n    Resize(size=224, interpolation=bicubic, max_size=None, antialias=True)\n    CenterCrop(size=(224, 224))\n    MaybeConvertMode()\n    MaybeToTensor()\n    Normalize(mean=(0.48145466, 0.4578275, 0.40821073), std=(0.26862954, 0.26130258, 0.27577711))\n)",
+        "rerun_preprocessing": "Compose(\n    Resize(size=224, interpolation=bicubic, max_size=None, antialias=True)\n    CenterCrop(size=(224, 224))\n    MaybeConvertMode()\n    MaybeToTensor()\n    Normalize(mean=(0.48145466, 0.4578275, 0.40821073), std=(0.26862954, 0.26130258, 0.27577711))\n)",
+        "preprocessing_repr_matches_cache": true,
+        "deterministic_repeated_image_transform": true,
+        "transformed_shapes": [
+          [
+            3,
+            224,
+            224
+          ]
+        ],
+        "cached_feature_recomputations": 60,
+        "max_absolute_recomputed_global_feature_difference": 4.991888999938965e-07
+      },
+      "scores": {
+        "global": {
+          "median_global_train_to_test_mean_difference_logit": 0.005585634568706151,
+          "median_absolute_global_ks_statistic": 0.20000000000000007,
+          "categories_ks_fdr_significant": 3,
+          "categories_train_q95_test_fpr_above_8_percent": 8,
+          "categories_q95_test_fpr_excess_bh_fdr_0_05": 2,
+          "categories_q95_train_test_exchangeability_bh_fdr_0_05": 2,
+          "median_test_fpr_at_train_q95": 0.08695652173913043,
+          "median_test_fpr_at_train_q99": 0.016666666666666666
+        },
+        "maxpool": {
+          "median_global_train_to_test_mean_difference_logit": 9.94639127662178e-05,
+          "median_absolute_global_ks_statistic": 0.16875,
+          "categories_ks_fdr_significant": 0,
+          "categories_train_q95_test_fpr_above_8_percent": 5,
+          "categories_q95_test_fpr_excess_bh_fdr_0_05": 0,
+          "categories_q95_train_test_exchangeability_bh_fdr_0_05": 0,
+          "median_test_fpr_at_train_q95": 0.045454545454545456,
+          "median_test_fpr_at_train_q99": 0.0
+        }
+      }
+    },
+    {
+      "dataset": "visa",
+      "category_count": 12,
+      "preprocessing_verification": {
+        "dataset": "visa",
+        "cache_preprocessing": "Compose(\n    Resize(size=224, interpolation=bicubic, max_size=None, antialias=True)\n    CenterCrop(size=(224, 224))\n    MaybeConvertMode()\n    MaybeToTensor()\n    Normalize(mean=(0.48145466, 0.4578275, 0.40821073), std=(0.26862954, 0.26130258, 0.27577711))\n)",
+        "rerun_preprocessing": "Compose(\n    Resize(size=224, interpolation=bicubic, max_size=None, antialias=True)\n    CenterCrop(size=(224, 224))\n    MaybeConvertMode()\n    MaybeToTensor()\n    Normalize(mean=(0.48145466, 0.4578275, 0.40821073), std=(0.26862954, 0.26130258, 0.27577711))\n)",
+        "preprocessing_repr_matches_cache": true,
+        "deterministic_repeated_image_transform": true,
+        "transformed_shapes": [
+          [
+            3,
+            224,
+            224
+          ]
+        ],
+        "cached_feature_recomputations": 48,
+        "max_absolute_recomputed_global_feature_difference": 6.407499313354492e-07
+      },
+      "scores": {
+        "global": {
+          "median_global_train_to_test_mean_difference_logit": 0.0005735564610786993,
+          "median_absolute_global_ks_statistic": 0.11166666666666666,
+          "categories_ks_fdr_significant": 0,
+          "categories_train_q95_test_fpr_above_8_percent": 0,
+          "categories_q95_test_fpr_excess_bh_fdr_0_05": 0,
+          "categories_q95_train_test_exchangeability_bh_fdr_0_05": 0,
+          "median_test_fpr_at_train_q95": 0.05,
+          "median_test_fpr_at_train_q99": 0.0
+        },
+        "maxpool": {
+          "median_global_train_to_test_mean_difference_logit": -0.001234114799204409,
+          "median_absolute_global_ks_statistic": 0.11195366953669539,
+          "categories_ks_fdr_significant": 0,
+          "categories_train_q95_test_fpr_above_8_percent": 3,
+          "categories_q95_test_fpr_excess_bh_fdr_0_05": 0,
+          "categories_q95_train_test_exchangeability_bh_fdr_0_05": 0,
+          "median_test_fpr_at_train_q95": 0.06,
+          "median_test_fpr_at_train_q99": 0.0049504950495049506
+        }
+      }
+    }
+  ],
+  "finite_sample_q95_null": {
+    "mvtec": {
+      "sample_size": 200,
+      "eligible_categories": 14,
+      "median_null_expected_fpr": 0.05087355696934645,
+      "macro_null_expected_fpr": 0.05088419081410683,
+      "macro_null_median_fpr": 0.04952119060745599,
+      "macro_n_sample_median_test_fpr": 0.10050430876041792,
+      "macro_n_sample_test_fpr": 0.10480537888687616,
+      "macro_full_train_q95_test_fpr": 0.10050430876041792,
+      "macro_test_excess_over_finite_sample_null": 0.05392118807276935,
+      "macro_median_test_excess_over_finite_sample_null": 0.05098311815296191,
+      "macro_test_excess_over_nominal": 0.054805378886876185,
+      "categories_full_train_q95_test_fpr_above_8_percent": 8,
+      "categories_with_q95_excess_binomial_bh_fdr_0_05": 2
+    },
+    "visa": {
+      "sample_size": 200,
+      "eligible_categories": 12,
+      "median_null_expected_fpr": 0.053266628318584065,
+      "macro_null_expected_fpr": 0.053067585696582216,
+      "macro_null_median_fpr": 0.05180163355838339,
+      "macro_n_sample_median_test_fpr": 0.05351210121012101,
+      "macro_n_sample_test_fpr": 0.054156557755775575,
+      "macro_full_train_q95_test_fpr": 0.05101210121012101,
+      "macro_test_excess_over_finite_sample_null": 0.0010889720591933608,
+      "macro_median_test_excess_over_finite_sample_null": 0.0017104676517376224,
+      "macro_test_excess_over_nominal": 0.004156557755775573,
+      "categories_full_train_q95_test_fpr_above_8_percent": 0,
+      "categories_with_q95_excess_binomial_bh_fdr_0_05": 0
+    }
+  },
+  "interpretation": "Finite-sample null rates use the training-normal empirical distribution as the population, repeatedly subsample calibration images without replacement, and compute expected exceedance rates from the training ECDF. They isolate quantile-subsample error from train/test score shift."
+}

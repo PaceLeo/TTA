@@ -1,0 +1,400 @@
+{
+  "protocol": {
+    "nominal_fpr_targets": {
+      "q95": 0.050000000000000044,
+      "q99": 0.010000000000000009
+    },
+    "acceptable_test_fpr_ranges": {
+      "q95": [
+        0.03,
+        0.08
+      ],
+      "q99": [
+        0.0,
+        0.02
+      ]
+    },
+    "threshold_error_tolerance_in_train_sd": 0.25,
+    "threshold_error_criterion": "90th percentile absolute subsample quantile error <= tolerance",
+    "test_fpr_interval_method": "95% Wilson intervals across test normals, enveloped over training-subset thresholds",
+    "full_training_quantile_role": "empirical stability reference",
+    "full_reference_rows_excluded_from_error_criterion_coverage": true
+  },
+  "resampling": {
+    "sample_sizes": [
+      200
+    ],
+    "bootstrap_replicates": 1000,
+    "random_seed": 2026,
+    "analysis_execution": "CPU; cached score features only",
+    "model_inference_gpu_used_in_this_analysis": null
+  },
+  "datasets": [
+    {
+      "dataset": "mvtec",
+      "cache_physical_gpu": 2,
+      "total_categories": 15,
+      "score_types": {
+        "global": {
+          "quantiles": {
+            "q95": [
+              {
+                "sample_size": 200,
+                "eligible_category_count": 14,
+                "eligible_category_coverage": 0.9333333333333333,
+                "total_category_count": 15,
+                "subsampled_category_count_for_error_metrics": 14,
+                "full_reference_category_count": 0,
+                "threshold_error_criterion": {
+                  "p90_absolute_error_max_train_sd": 0.25,
+                  "categories_passing": 13,
+                  "passing_fraction_of_subsampled_categories": 0.9285714285714286,
+                  "passing_fraction_of_all_categories": 0.8666666666666667
+                },
+                "signed_error_in_train_sd_distribution_across_category_medians": {
+                  "p10": -0.007080357472260568,
+                  "median": 0.0012080935130290606,
+                  "p90": 0.03817268026724286
+                },
+                "median_category_median_abs_error_in_train_sd": 0.030685755455928533,
+                "p90_category_median_abs_error_in_train_sd": 0.08595592851754312,
+                "p90_category_p90_abs_error_in_train_sd": 0.2034436489561729,
+                "macro_median_test_fpr": 0.10050430876041792,
+                "category_q90_median_test_fpr": 0.19736842105263164,
+                "median_category_test_fpr_ci95": {
+                  "lower": 0.02276754647824828,
+                  "upper": 0.2867879855819961
+                },
+                "category_fpr_ci95_envelope_q10_q90": {
+                  "lower_q10": 0.004709605212938535,
+                  "upper_q90": 0.4821511195703289
+                },
+                "acceptable_test_fpr_range": [
+                  0.03,
+                  0.08
+                ],
+                "categories_with_point_fpr_in_range": 5,
+                "point_fpr_coverage_of_eligible_categories": 0.35714285714285715,
+                "categories_with_full_ci95_in_range": 0,
+                "ci95_fpr_coverage_of_eligible_categories": 0.0
+              }
+            ],
+            "q99": [
+              {
+                "sample_size": 200,
+                "eligible_category_count": 14,
+                "eligible_category_coverage": 0.9333333333333333,
+                "total_category_count": 15,
+                "subsampled_category_count_for_error_metrics": 14,
+                "full_reference_category_count": 0,
+                "threshold_error_criterion": {
+                  "p90_absolute_error_max_train_sd": 0.25,
+                  "categories_passing": 10,
+                  "passing_fraction_of_subsampled_categories": 0.7142857142857143,
+                  "passing_fraction_of_all_categories": 0.6666666666666666
+                },
+                "signed_error_in_train_sd_distribution_across_category_medians": {
+                  "p10": -0.011781392462614657,
+                  "median": 0.015462121512368966,
+                  "p90": 0.0894308026581192
+                },
+                "median_category_median_abs_error_in_train_sd": 0.05374625753067468,
+                "p90_category_median_abs_error_in_train_sd": 0.11568494456053081,
+                "p90_category_p90_abs_error_in_train_sd": 0.3105791169682689,
+                "macro_median_test_fpr": 0.037391553082830924,
+                "category_q90_median_test_fpr": 0.08757621951219514,
+                "median_category_test_fpr_ci95": {
+                  "lower": 0.0014740798973931317,
+                  "upper": 0.2056913910720673
+                },
+                "category_fpr_ci95_envelope_q10_q90": {
+                  "lower_q10": 0.0,
+                  "upper_q90": 0.2451255823534551
+                },
+                "acceptable_test_fpr_range": [
+                  0.0,
+                  0.02
+                ],
+                "categories_with_point_fpr_in_range": 7,
+                "point_fpr_coverage_of_eligible_categories": 0.5,
+                "categories_with_full_ci95_in_range": 0,
+                "ci95_fpr_coverage_of_eligible_categories": 0.0
+              }
+            ]
+          }
+        },
+        "maxpool": {
+          "quantiles": {
+            "q95": [
+              {
+                "sample_size": 200,
+                "eligible_category_count": 14,
+                "eligible_category_coverage": 0.9333333333333333,
+                "total_category_count": 15,
+                "subsampled_category_count_for_error_metrics": 14,
+                "full_reference_category_count": 0,
+                "threshold_error_criterion": {
+                  "p90_absolute_error_max_train_sd": 0.25,
+                  "categories_passing": 11,
+                  "passing_fraction_of_subsampled_categories": 0.7857142857142857,
+                  "passing_fraction_of_all_categories": 0.7333333333333333
+                },
+                "signed_error_in_train_sd_distribution_across_category_medians": {
+                  "p10": -0.006190923749488566,
+                  "median": 0.0011061196598867108,
+                  "p90": 0.0173377703665284
+                },
+                "median_category_median_abs_error_in_train_sd": 0.03048495478521649,
+                "p90_category_median_abs_error_in_train_sd": 0.0808540532022169,
+                "p90_category_p90_abs_error_in_train_sd": 0.27338364477644267,
+                "macro_median_test_fpr": 0.055536460354826435,
+                "category_q90_median_test_fpr": 0.10979166666666669,
+                "median_category_test_fpr_ci95": {
+                  "lower": 0.006803643892633486,
+                  "upper": 0.22705582591665768
+                },
+                "category_fpr_ci95_envelope_q10_q90": {
+                  "lower_q10": 0.0,
+                  "upper_q90": 0.2794921495245977
+                },
+                "acceptable_test_fpr_range": [
+                  0.03,
+                  0.08
+                ],
+                "categories_with_point_fpr_in_range": 6,
+                "point_fpr_coverage_of_eligible_categories": 0.42857142857142855,
+                "categories_with_full_ci95_in_range": 0,
+                "ci95_fpr_coverage_of_eligible_categories": 0.0
+              }
+            ],
+            "q99": [
+              {
+                "sample_size": 200,
+                "eligible_category_count": 14,
+                "eligible_category_coverage": 0.9333333333333333,
+                "total_category_count": 15,
+                "subsampled_category_count_for_error_metrics": 14,
+                "full_reference_category_count": 0,
+                "threshold_error_criterion": {
+                  "p90_absolute_error_max_train_sd": 0.25,
+                  "categories_passing": 5,
+                  "passing_fraction_of_subsampled_categories": 0.35714285714285715,
+                  "passing_fraction_of_all_categories": 0.3333333333333333
+                },
+                "signed_error_in_train_sd_distribution_across_category_medians": {
+                  "p10": -0.06356382806858443,
+                  "median": 0.010023706922118243,
+                  "p90": 0.18945961830373817
+                },
+                "median_category_median_abs_error_in_train_sd": 0.08137845679538315,
+                "p90_category_median_abs_error_in_train_sd": 0.37546777013633836,
+                "p90_category_p90_abs_error_in_train_sd": 0.5634871209658665,
+                "macro_median_test_fpr": 0.0218041642811564,
+                "category_q90_median_test_fpr": 0.06485587583148561,
+                "median_category_test_fpr_ci95": {
+                  "lower": 6.938893903907228e-18,
+                  "upper": 0.15531494601065737
+                },
+                "category_fpr_ci95_envelope_q10_q90": {
+                  "lower_q10": 0.0,
+                  "upper_q90": 0.25296600504617767
+                },
+                "acceptable_test_fpr_range": [
+                  0.0,
+                  0.02
+                ],
+                "categories_with_point_fpr_in_range": 9,
+                "point_fpr_coverage_of_eligible_categories": 0.6428571428571429,
+                "categories_with_full_ci95_in_range": 0,
+                "ci95_fpr_coverage_of_eligible_categories": 0.0
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "dataset": "visa",
+      "cache_physical_gpu": 2,
+      "total_categories": 12,
+      "score_types": {
+        "global": {
+          "quantiles": {
+            "q95": [
+              {
+                "sample_size": 200,
+                "eligible_category_count": 12,
+                "eligible_category_coverage": 1.0,
+                "total_category_count": 12,
+                "subsampled_category_count_for_error_metrics": 12,
+                "full_reference_category_count": 0,
+                "threshold_error_criterion": {
+                  "p90_absolute_error_max_train_sd": 0.25,
+                  "categories_passing": 6,
+                  "passing_fraction_of_subsampled_categories": 0.5,
+                  "passing_fraction_of_all_categories": 0.5
+                },
+                "signed_error_in_train_sd_distribution_across_category_medians": {
+                  "p10": -0.06519530611187896,
+                  "median": -0.02911780770790324,
+                  "p90": -0.007461897342258647
+                },
+                "median_category_median_abs_error_in_train_sd": 0.09644775647613354,
+                "p90_category_median_abs_error_in_train_sd": 0.14587914762877313,
+                "p90_category_p90_abs_error_in_train_sd": 0.31299169488421935,
+                "macro_median_test_fpr": 0.05309130913091309,
+                "category_q90_median_test_fpr": 0.08374257425742573,
+                "median_category_test_fpr_ci95": {
+                  "lower": 0.00689689164784258,
+                  "upper": 0.17436566150491345
+                },
+                "category_fpr_ci95_envelope_q10_q90": {
+                  "lower_q10": 0.0002948159794786315,
+                  "upper_q90": 0.1954817203730726
+                },
+                "acceptable_test_fpr_range": [
+                  0.03,
+                  0.08
+                ],
+                "categories_with_point_fpr_in_range": 8,
+                "point_fpr_coverage_of_eligible_categories": 0.6666666666666666,
+                "categories_with_full_ci95_in_range": 0,
+                "ci95_fpr_coverage_of_eligible_categories": 0.0
+              }
+            ],
+            "q99": [
+              {
+                "sample_size": 200,
+                "eligible_category_count": 12,
+                "eligible_category_coverage": 1.0,
+                "total_category_count": 12,
+                "subsampled_category_count_for_error_metrics": 12,
+                "full_reference_category_count": 0,
+                "threshold_error_criterion": {
+                  "p90_absolute_error_max_train_sd": 0.25,
+                  "categories_passing": 0,
+                  "passing_fraction_of_subsampled_categories": 0.0,
+                  "passing_fraction_of_all_categories": 0.0
+                },
+                "signed_error_in_train_sd_distribution_across_category_medians": {
+                  "p10": -0.13086014223229325,
+                  "median": -0.033741689442215145,
+                  "p90": -0.007353239571164295
+                },
+                "median_category_median_abs_error_in_train_sd": 0.15011283330554626,
+                "p90_category_median_abs_error_in_train_sd": 0.2195785757237957,
+                "p90_category_p90_abs_error_in_train_sd": 0.48006578449144455,
+                "macro_median_test_fpr": 0.00995874587458746,
+                "category_q90_median_test_fpr": 0.02,
+                "median_category_test_fpr_ci95": {
+                  "lower": 3.469446951953614e-18,
+                  "upper": 0.09299524442354985
+                },
+                "category_fpr_ci95_envelope_q10_q90": {
+                  "lower_q10": 3.4694469519536173e-19,
+                  "upper_q90": 0.10495443589637815
+                },
+                "acceptable_test_fpr_range": [
+                  0.0,
+                  0.02
+                ],
+                "categories_with_point_fpr_in_range": 11,
+                "point_fpr_coverage_of_eligible_categories": 0.9166666666666666,
+                "categories_with_full_ci95_in_range": 0,
+                "ci95_fpr_coverage_of_eligible_categories": 0.0
+              }
+            ]
+          }
+        },
+        "maxpool": {
+          "quantiles": {
+            "q95": [
+              {
+                "sample_size": 200,
+                "eligible_category_count": 12,
+                "eligible_category_coverage": 1.0,
+                "total_category_count": 12,
+                "subsampled_category_count_for_error_metrics": 12,
+                "full_reference_category_count": 0,
+                "threshold_error_criterion": {
+                  "p90_absolute_error_max_train_sd": 0.25,
+                  "categories_passing": 5,
+                  "passing_fraction_of_subsampled_categories": 0.4166666666666667,
+                  "passing_fraction_of_all_categories": 0.4166666666666667
+                },
+                "signed_error_in_train_sd_distribution_across_category_medians": {
+                  "p10": -0.042522610754639055,
+                  "median": -0.013709574088001171,
+                  "p90": -0.0026165391479209092
+                },
+                "median_category_median_abs_error_in_train_sd": 0.09241966225841224,
+                "p90_category_median_abs_error_in_train_sd": 0.15290361995498597,
+                "p90_category_p90_abs_error_in_train_sd": 0.3035364467722451,
+                "macro_median_test_fpr": 0.06020352035203521,
+                "category_q90_median_test_fpr": 0.08933333333333333,
+                "median_category_test_fpr_ci95": {
+                  "lower": 0.007799901555866299,
+                  "upper": 0.16749698519782197
+                },
+                "category_fpr_ci95_envelope_q10_q90": {
+                  "lower_q10": 0.0018855048372052104,
+                  "upper_q90": 0.22174628042850156
+                },
+                "acceptable_test_fpr_range": [
+                  0.03,
+                  0.08
+                ],
+                "categories_with_point_fpr_in_range": 8,
+                "point_fpr_coverage_of_eligible_categories": 0.6666666666666666,
+                "categories_with_full_ci95_in_range": 0,
+                "ci95_fpr_coverage_of_eligible_categories": 0.0
+              }
+            ],
+            "q99": [
+              {
+                "sample_size": 200,
+                "eligible_category_count": 12,
+                "eligible_category_coverage": 1.0,
+                "total_category_count": 12,
+                "subsampled_category_count_for_error_metrics": 12,
+                "full_reference_category_count": 0,
+                "threshold_error_criterion": {
+                  "p90_absolute_error_max_train_sd": 0.25,
+                  "categories_passing": 0,
+                  "passing_fraction_of_subsampled_categories": 0.0,
+                  "passing_fraction_of_all_categories": 0.0
+                },
+                "signed_error_in_train_sd_distribution_across_category_medians": {
+                  "p10": -0.12738281883386554,
+                  "median": -0.06710555436750551,
+                  "p90": -0.02536505071294859
+                },
+                "median_category_median_abs_error_in_train_sd": 0.228387101155552,
+                "p90_category_median_abs_error_in_train_sd": 0.2950902023175401,
+                "p90_category_p90_abs_error_in_train_sd": 0.6645378152421778,
+                "macro_median_test_fpr": 0.008325082508250826,
+                "category_q90_median_test_fpr": 0.02,
+                "median_category_test_fpr_ci95": {
+                  "lower": 5.204170427930421e-18,
+                  "upper": 0.08411839928524989
+                },
+                "category_fpr_ci95_envelope_q10_q90": {
+                  "lower_q10": 0.0,
+                  "upper_q90": 0.10495443589637815
+                },
+                "acceptable_test_fpr_range": [
+                  0.0,
+                  0.02
+                ],
+                "categories_with_point_fpr_in_range": 12,
+                "point_fpr_coverage_of_eligible_categories": 1.0,
+                "categories_with_full_ci95_in_range": 0,
+                "ci95_fpr_coverage_of_eligible_categories": 0.0
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

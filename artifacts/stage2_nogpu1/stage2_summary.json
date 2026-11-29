@@ -1,0 +1,436 @@
+[
+  {
+    "dataset": "mvtec",
+    "categories": [
+      "bottle",
+      "cable",
+      "capsule",
+      "carpet",
+      "grid",
+      "hazelnut",
+      "leather",
+      "metal_nut",
+      "pill",
+      "screw",
+      "tile",
+      "toothbrush",
+      "transistor",
+      "wood",
+      "zipper"
+    ],
+    "variant_names": [
+      "correct",
+      "hypernym",
+      "misspelling",
+      "object",
+      "other_category",
+      "random_string",
+      "synonym"
+    ],
+    "prompt_prediction_fit": {
+      "pearson_r": 0.6903559311821557,
+      "pearson_ci_low": 0.5972834675509268,
+      "pearson_ci_high": 0.7798353650147368,
+      "spearman_rho": 0.7096388480885785,
+      "spearman_ci_low": 0.6199405540098224,
+      "spearman_ci_high": 0.7870316219994208,
+      "mse_predicted_minus_zero": -0.0006485643352725926,
+      "mse_difference_ci_low": -0.0029411980141447317,
+      "mse_difference_ci_high": 0.0014636766501358197,
+      "linear_slope": 0.6080496727810316,
+      "linear_slope_ci_low": 0.4293040901345727,
+      "linear_slope_ci_high": 0.8249215241792949,
+      "linear_intercept": -0.02142311290622014,
+      "linear_intercept_ci_low": -0.035898767334659264,
+      "linear_intercept_ci_high": -0.006146156019611446,
+      "n_interventions": 287,
+      "n_category_clusters": 15,
+      "bootstrap_replicates": 2000,
+      "rmse_vs_diagonal": 0.06192022739216024,
+      "rmse_vs_zero_shift": 0.0669528109609255
+    },
+    "observed_prompt_effect": null,
+    "cross_category_q99_std": {
+      "correct": 0.08326380754812154,
+      "object": 0.0974025397338539
+    },
+    "loco_fpr_variance": {
+      "correct": 0.0535325447624854,
+      "hypernym": 0.07533173092217892,
+      "misspelling": 0.0512943017845257,
+      "object": 0.03812306150138829,
+      "other_category": 0.059783684232126384,
+      "other_category__bottle": 0.06462617084575036,
+      "other_category__cable": 0.06418279789273647,
+      "other_category__capsule": 0.04972127990024595,
+      "other_category__carpet": 0.025612191964605107,
+      "other_category__grid": 0.03565032181349493,
+      "other_category__hazelnut": 0.05437921960907898,
+      "other_category__leather": 0.055104532157449974,
+      "other_category__metal_nut": 0.04202534716423251,
+      "other_category__pill": 0.06602801133657973,
+      "other_category__screw": 0.06632653061224487,
+      "other_category__tile": 0.06215058854457921,
+      "other_category__toothbrush": 0.02092532561970629,
+      "other_category__transistor": 0.06632653061224487,
+      "other_category__wood": 0.023324597899290988,
+      "other_category__zipper": 0.0659433894731362,
+      "random_string": 0.062011032743421096,
+      "synonym": 0.019564061900175577
+    },
+    "loco_fpr_range": {
+      "correct": {
+        "min": 0.0,
+        "max": 0.9318181818181818,
+        "variance": 0.0535325447624854,
+        "n_categories": 15
+      },
+      "hypernym": {
+        "min": 0.0,
+        "max": 0.9954545454545455,
+        "variance": 0.07533173092217892,
+        "n_categories": 12
+      },
+      "misspelling": {
+        "min": 0.0,
+        "max": 0.7125,
+        "variance": 0.0512943017845257,
+        "n_categories": 15
+      },
+      "object": {
+        "min": 0.0,
+        "max": 0.7818181818181819,
+        "variance": 0.03812306150138829,
+        "n_categories": 15
+      },
+      "other_category": {
+        "min": 0.0,
+        "max": 0.9772727272727273,
+        "variance": 0.059783684232126384,
+        "n_categories": 15
+      },
+      "other_category__bottle": {
+        "min": 0.0,
+        "max": 0.990909090909091,
+        "variance": 0.06462617084575036,
+        "n_categories": 14
+      },
+      "other_category__cable": {
+        "min": 0.0,
+        "max": 0.9863636363636363,
+        "variance": 0.06418279789273647,
+        "n_categories": 14
+      },
+      "other_category__capsule": {
+        "min": 0.0,
+        "max": 0.8727272727272727,
+        "variance": 0.04972127990024595,
+        "n_categories": 14
+      },
+      "other_category__carpet": {
+        "min": 0.0,
+        "max": 0.571875,
+        "variance": 0.025612191964605107,
+        "n_categories": 14
+      },
+      "other_category__grid": {
+        "min": 0.0,
+        "max": 0.7272727272727273,
+        "variance": 0.03565032181349493,
+        "n_categories": 14
+      },
+      "other_category__hazelnut": {
+        "min": 0.0,
+        "max": 0.8875,
+        "variance": 0.05437921960907898,
+        "n_categories": 14
+      },
+      "other_category__leather": {
+        "min": 0.0,
+        "max": 0.9181818181818182,
+        "variance": 0.055104532157449974,
+        "n_categories": 14
+      },
+      "other_category__metal_nut": {
+        "min": 0.0,
+        "max": 0.71875,
+        "variance": 0.04202534716423251,
+        "n_categories": 14
+      },
+      "other_category__pill": {
+        "min": 0.0,
+        "max": 0.9954545454545455,
+        "variance": 0.06602801133657973,
+        "n_categories": 14
+      },
+      "other_category__screw": {
+        "min": 0.0,
+        "max": 1.0,
+        "variance": 0.06632653061224487,
+        "n_categories": 14
+      },
+      "other_category__tile": {
+        "min": 0.0,
+        "max": 0.9727272727272728,
+        "variance": 0.06215058854457921,
+        "n_categories": 14
+      },
+      "other_category__toothbrush": {
+        "min": 0.0,
+        "max": 0.5136363636363637,
+        "variance": 0.02092532561970629,
+        "n_categories": 14
+      },
+      "other_category__transistor": {
+        "min": 0.0,
+        "max": 1.0,
+        "variance": 0.06632653061224487,
+        "n_categories": 14
+      },
+      "other_category__wood": {
+        "min": 0.0,
+        "max": 0.5181818181818182,
+        "variance": 0.023324597899290988,
+        "n_categories": 14
+      },
+      "other_category__zipper": {
+        "min": 0.0,
+        "max": 1.0,
+        "variance": 0.0659433894731362,
+        "n_categories": 14
+      },
+      "random_string": {
+        "min": 0.0,
+        "max": 1.0,
+        "variance": 0.062011032743421096,
+        "n_categories": 15
+      },
+      "synonym": {
+        "min": 0.0,
+        "max": 0.36061381074168797,
+        "variance": 0.019564061900175577,
+        "n_categories": 5
+      }
+    },
+    "prompt_embeddings_directory": "/home/aiadmin/pace/cnsr-net-post/artifacts/stage2_nogpu1/mvtec/prompt_embeddings",
+    "object_prompt_q99_std": 0.0974025397338539,
+    "correct_prompt_q99_std": 0.08326380754812154,
+    "object_prompt_loco_fpr_variance": 0.03812306150138829,
+    "correct_prompt_loco_fpr_variance": 0.0535325447624854,
+    "object_vs_correct_loco_fpr_variance_change": -0.01540948326109711,
+    "object_vs_correct_q99_spread_change": 0.014138732185732361,
+    "interpretation": "Object-neutral results use the same WinCLIP prompt ensemble with the noun 'object'; they are not AnomalyCLIP model results.",
+    "prior_available": true,
+    "variant_config_path": "/home/aiadmin/pace/cnsr-net-post/configs/prompt_variants.yaml",
+    "variant_config_sha256": "77ae8f7786258a90b871ce7bef1944ba0ab900b440dec4451e2f9ed832168180",
+    "backbone": "ViT-B-16",
+    "weight_sha256": "5806e77cd80f8b59890b7e101eabd078d9fb84e6937f9e85e4ecb61988df416f",
+    "physical_gpu": 3,
+    "cuda_visible_devices": "3"
+  },
+  {
+    "dataset": "visa",
+    "categories": [
+      "candle",
+      "capsules",
+      "cashew",
+      "chewinggum",
+      "fryum",
+      "macaroni1",
+      "macaroni2",
+      "pcb1",
+      "pcb2",
+      "pcb3",
+      "pcb4",
+      "pipe_fryum"
+    ],
+    "variant_names": [
+      "correct",
+      "hypernym",
+      "misspelling",
+      "object",
+      "other_category",
+      "random_string",
+      "synonym"
+    ],
+    "prompt_prediction_fit": {
+      "pearson_r": 0.6748247078409784,
+      "pearson_ci_low": 0.5479664855475599,
+      "pearson_ci_high": 0.7915710453887075,
+      "spearman_rho": 0.6597441121740109,
+      "spearman_ci_low": 0.5343845412581574,
+      "spearman_ci_high": 0.7662713942951517,
+      "mse_predicted_minus_zero": -0.0008607797788115139,
+      "mse_difference_ci_low": -0.001883718428283635,
+      "mse_difference_ci_high": 0.00017921705802638276,
+      "linear_slope": 0.6174600683333279,
+      "linear_slope_ci_low": 0.47657694555549707,
+      "linear_slope_ci_high": 0.8138237877425074,
+      "linear_intercept": -0.007016735625721665,
+      "linear_intercept_ci_low": -0.023697906643906756,
+      "linear_intercept_ci_high": 0.008690724410976229,
+      "n_interventions": 199,
+      "n_category_clusters": 12,
+      "bootstrap_replicates": 2000,
+      "rmse_vs_diagonal": 0.04991631699631886,
+      "rmse_vs_zero_shift": 0.05790007324078705
+    },
+    "observed_prompt_effect": null,
+    "cross_category_q99_std": {
+      "correct": 0.11367210957705064,
+      "object": 0.0997353420376658
+    },
+    "loco_fpr_variance": {
+      "correct": 0.0539,
+      "hypernym": 0.03301289664319967,
+      "misspelling": 0.05078381344307268,
+      "object": 0.047656678669410146,
+      "other_category": 0.051975408706534415,
+      "other_category__candle": 0.07423824099581676,
+      "other_category__capsules": 0.02522275278032854,
+      "other_category__cashew": 0.07130864197530863,
+      "other_category__chewinggum": 0.03183022902062827,
+      "other_category__fryum": 0.04421854665668606,
+      "other_category__macaroni1": 0.06335516784001634,
+      "other_category__macaroni2": 0.07719383852956051,
+      "other_category__pcb1": 0.06690949903071117,
+      "other_category__pcb2": 0.06710754004693399,
+      "other_category__pcb3": 0.07250780532598716,
+      "other_category__pcb4": 0.07130864197530863,
+      "other_category__pipe_fryum": 0.036058514713548366,
+      "random_string": 0.056286390601054274,
+      "synonym": 0.10671772762345678
+    },
+    "loco_fpr_range": {
+      "correct": {
+        "min": 0.0,
+        "max": 0.84,
+        "variance": 0.0539,
+        "n_categories": 12
+      },
+      "hypernym": {
+        "min": 0.0,
+        "max": 0.6344444444444445,
+        "variance": 0.03301289664319967,
+        "n_categories": 11
+      },
+      "misspelling": {
+        "min": 0.0,
+        "max": 0.8155555555555556,
+        "variance": 0.05078381344307268,
+        "n_categories": 12
+      },
+      "object": {
+        "min": 0.0,
+        "max": 0.7911111111111111,
+        "variance": 0.047656678669410146,
+        "n_categories": 12
+      },
+      "other_category": {
+        "min": 0.0,
+        "max": 0.8255555555555556,
+        "variance": 0.051975408706534415,
+        "n_categories": 12
+      },
+      "other_category__candle": {
+        "min": 0.0,
+        "max": 0.9477777777777778,
+        "variance": 0.07423824099581676,
+        "n_categories": 11
+      },
+      "other_category__capsules": {
+        "min": 0.0,
+        "max": 0.5588888888888889,
+        "variance": 0.02522275278032854,
+        "n_categories": 11
+      },
+      "other_category__cashew": {
+        "min": 0.0,
+        "max": 0.9288888888888889,
+        "variance": 0.07130864197530863,
+        "n_categories": 11
+      },
+      "other_category__chewinggum": {
+        "min": 0.0,
+        "max": 0.5193370165745856,
+        "variance": 0.03183022902062827,
+        "n_categories": 11
+      },
+      "other_category__fryum": {
+        "min": 0.0,
+        "max": 0.7344444444444445,
+        "variance": 0.04421854665668606,
+        "n_categories": 11
+      },
+      "other_category__macaroni1": {
+        "min": 0.0,
+        "max": 0.8755555555555555,
+        "variance": 0.06335516784001634,
+        "n_categories": 11
+      },
+      "other_category__macaroni2": {
+        "min": 0.0,
+        "max": 0.9688888888888889,
+        "variance": 0.07719383852956051,
+        "n_categories": 11
+      },
+      "other_category__pcb1": {
+        "min": 0.0,
+        "max": 0.9,
+        "variance": 0.06690949903071117,
+        "n_categories": 11
+      },
+      "other_category__pcb2": {
+        "min": 0.0,
+        "max": 0.9011111111111111,
+        "variance": 0.06710754004693399,
+        "n_categories": 11
+      },
+      "other_category__pcb3": {
+        "min": 0.0,
+        "max": 0.9366666666666666,
+        "variance": 0.07250780532598716,
+        "n_categories": 11
+      },
+      "other_category__pcb4": {
+        "min": 0.0,
+        "max": 0.9288888888888889,
+        "variance": 0.07130864197530863,
+        "n_categories": 11
+      },
+      "other_category__pipe_fryum": {
+        "min": 0.0,
+        "max": 0.6633333333333333,
+        "variance": 0.036058514713548366,
+        "n_categories": 11
+      },
+      "random_string": {
+        "min": 0.0,
+        "max": 0.8588888888888889,
+        "variance": 0.056286390601054274,
+        "n_categories": 12
+      },
+      "synonym": {
+        "min": 0.0,
+        "max": 0.9877777777777778,
+        "variance": 0.10671772762345678,
+        "n_categories": 8
+      }
+    },
+    "prompt_embeddings_directory": "/home/aiadmin/pace/cnsr-net-post/artifacts/stage2_nogpu1/visa/prompt_embeddings",
+    "object_prompt_q99_std": 0.0997353420376658,
+    "correct_prompt_q99_std": 0.11367210957705064,
+    "object_prompt_loco_fpr_variance": 0.047656678669410146,
+    "correct_prompt_loco_fpr_variance": 0.0539,
+    "object_vs_correct_loco_fpr_variance_change": -0.006243321330589857,
+    "object_vs_correct_q99_spread_change": -0.013936767539384831,
+    "interpretation": "Object-neutral results use the same WinCLIP prompt ensemble with the noun 'object'; they are not AnomalyCLIP model results.",
+    "prior_available": true,
+    "variant_config_path": "/home/aiadmin/pace/cnsr-net-post/configs/prompt_variants.yaml",
+    "variant_config_sha256": "77ae8f7786258a90b871ce7bef1944ba0ab900b440dec4451e2f9ed832168180",
+    "backbone": "ViT-B-16",
+    "weight_sha256": "5806e77cd80f8b59890b7e101eabd078d9fb84e6937f9e85e4ecb61988df416f",
+    "physical_gpu": 3,
+    "cuda_visible_devices": "3"
+  }
+]

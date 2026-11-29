@@ -1,0 +1,39 @@
+{
+  "flow": "A",
+  "categories": [
+    "pcb",
+    "button_battery",
+    "mint",
+    "zipper",
+    "toothbrush"
+  ],
+  "seeds": [
+    2026,
+    2027,
+    2028
+  ],
+  "methods": [
+    "Static",
+    "FramewiseIN",
+    "CausalTPA",
+    "FeatureEMA",
+    "OfflineOracle"
+  ],
+  "top_k_patch_aggregation": 10,
+  "feature_shape_per_image": [
+    1369,
+    768
+  ],
+  "patch_count": 1369,
+  "embedding_dim": 768,
+  "calibration_quantile": 0.95,
+  "calibration_rule": "nearest-rank ceil(0.95*n), strict score > threshold",
+  "update_order": "predict, record score/prediction, update, synchronize for update timing",
+  "chunk_size": 200,
+  "max_frames_per_stream": null,
+  "stream_index": "/home/aiadmin/pace/cnsr-net-post/artifacts/realiad_fewshot_stream_v1/sequences.csv",
+  "feature_root": "/home/aiadmin/pace/cnsr-net-post/artifacts/realiad_fewshot_stream_v1/dinov2_patch_features_fp16",
+  "reference_root": "/home/aiadmin/pace/cnsr-net-post/artifacts/realiad_fewshot_stream_v1/dinov2_patch_features_fp16/references",
+  "device": "cuda:0",
+  "physical_gpu": 0
+}

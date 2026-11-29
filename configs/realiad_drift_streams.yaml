@@ -1,0 +1,38 @@
+experiment_name: realiad_drift_streams_v1
+base_stream_root: artifacts/realiad_fewshot_stream_v1
+output_root: artifacts/realiad_drift_streams_v1
+categories: [pcb, button_battery, mint, zipper, toothbrush]
+seeds: [2026, 2027, 2028]
+
+flows:
+  B1:
+    description: Global brightness drift with a step at frame 600.
+    base_flow: A
+    stable_frames: [0, 200]
+    drift_frames: [200, 600]
+    drift_factor_start: 1.0
+    drift_factor_end: 0.7
+    post_step_factor: 1.25
+  B2:
+    description: View-batched domain drift with spatially non-uniform degradation.
+    base_flow: official_test
+    segment_length: 400
+    normal_frames_per_segment: 380
+    defect_frames_per_segment: 20
+    segments:
+      - {name: batch_C1_C2, views: [C1, C2]}
+      - {name: batch_C3_C4, views: [C3, C4]}
+      - {name: batch_C5, views: [C5]}
+    spatial_degradation_start: 400
+    spatial_amplitude_end: 0.35
+    blur_sigma_end: 1.2
+  C:
+    description: B1 drift with contiguous same-class defect poisoning and sparse follow-up defects.
+    base_flow: B1
+    main_windows:
+      - {name: poison_mid_drift, start: 450, end: 475}
+      - {name: poison_post_step, start: 750, end: 780}
+    followup_windows:
+      - {name: followup_mid_drift, start: 485, end: 675, stride: 20}
+      - {name: followup_post_step, start: 790, end: 980, stride: 20}
+    preferred_view_policy: most_common_view_for_selected_defect_class

@@ -1,0 +1,47 @@
+# Freeze and review these lexical substitutions before inspecting Stage 2 scores.
+# Values are replacements for the object noun inside the same WinCLIP prompt ensemble.
+random_string: vexlor
+
+synonyms:
+  mvtec:
+    carpet: rug
+    hazelnut: filbert
+    leather: hide
+    pill: tablet
+    zipper: zip fastener
+  visa:
+    cashew: cashew nut
+    chewinggum: chewing gum
+    macaroni1: macaroni pasta
+    macaroni2: macaroni pasta
+    pcb1: printed circuit board
+    pcb2: printed circuit board
+    pcb3: printed circuit board
+    pcb4: printed circuit board
+
+hypernyms:
+  mvtec:
+    bottle: container
+    carpet: floor covering
+    grid: mesh
+    hazelnut: nut
+    leather: material
+    metal_nut: fastener
+    pill: medication
+    screw: fastener
+    tile: floor covering
+    transistor: electronic component
+    wood: lumber
+    zipper: fastener
+  visa:
+    candle: lighting object
+    cashew: nut
+    chewinggum: confectionery
+    fryum: snack
+    macaroni1: pasta
+    macaroni2: pasta
+    pcb1: circuit board
+    pcb2: circuit board
+    pcb3: circuit board
+    pcb4: circuit board
+    pipe_fryum: snack

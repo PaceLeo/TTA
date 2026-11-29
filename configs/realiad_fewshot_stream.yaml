@@ -1,0 +1,67 @@
+experiment_name: realiad_fewshot_first_item_stream_v1
+dataset: realiad
+data_root: dataset/realiad
+output_dir: artifacts/realiad_fewshot_stream_v1
+
+seeds: [2026, 2027, 2028]
+
+categories:
+  pcb:
+    dimensions: [multi_view_rigid_part]
+    rationale: Multi-view rigid electronics part with strong camera-dependent geometry. Tests whether prototypes tolerate view misalignment.
+  button_battery:
+    dimensions: [reflective_metal_surface, large_defect_area_tail]
+    rationale: Reflective metal surface. The test masks contain one valid image above 20% area, useful as a deliberately retained large-defect stress case.
+  mint:
+    dimensions: [reflective_metal_surface]
+    rationale: Smooth reflective metal with lighting and specular changes complementary to the button battery.
+  zipper:
+    dimensions: [fine_repetitive_texture]
+    rationale: Dense repeated texture tests separation of normal texture from sparse defects.
+  toothbrush:
+    dimensions: [large_defect_area_tail]
+    rationale: The test masks contain one localized defect image above 20% area. This rare tail case is deliberately retained in every sequence.
+
+prototype:
+  shot_definition: image_level
+  shots_per_category: 4
+  physical_items_per_category: 1
+  source_split: train
+  source_label: OK
+  view_ids: [C1, C2, C3, C4, C5]
+  view_selection: sample_four_distinct_views_without_replacement
+
+cold_start_calibration:
+  image_count_per_category: 20
+  physical_items_per_category: 20
+  views_per_item: 1
+  view_selection: balanced_across_c1_to_c5
+  source_split: train
+  source_label: OK
+  threshold_quantile: 0.95
+  threshold_method: nearest_rank_ceil_q_times_n
+  anomaly_decision: score_strictly_greater_than_threshold
+  note: Twenty independent normals give one nominal upper-tail observation at 5% when scores have no ties.
+  update_prototypes: false
+
+test_stream:
+  source_split: test
+  length: 1200
+  normal_frames: 1140
+  defect_frames: 60
+  without_replacement_within_seed: true
+  order: seeded_uniform_shuffle
+  drift_schedule: none
+  defect_sampling: uniform_over_eligible_annotated_test_images_except_retained_challenge_images
+  mask_area_threshold: 0.20
+  mask_area_definition: fraction_of_pixels_with_grayscale_value_greater_than_zero
+  retained_challenge_images:
+    button_battery: NG/ZW/S0017/button_battery_0017_NG_ZW_C1_20230921163654.jpg
+    toothbrush: NG/CH/S0027/toothbrush_0027_NG_CH_C1_20230912151459.jpg
+  sample_disjointness: Exclude all test images whose category-local S-number matches a prototype or cold-start physical item.
+
+index_files:
+  sequence: sequences.csv
+  prototype: prototype_reference.csv
+  calibration: cold_start_calibration.csv
+  manifest: manifest.json
