@@ -1,0 +1,9 @@
+flow,implementation,frames,max_abs_score,frames_at_least_1e_6,different_alarms
+A,constant,18000,0.0,0,0
+A,constant_literal_fp32,18000,0.0001919567584991455,7228,0
+B1,constant,18000,0.0,0,0
+B1,constant_literal_fp32,18000,0.0002923011779785156,10105,0
+B2,constant,18000,0.0,0,0
+B2,constant_literal_fp32,18000,0.002188563346862793,11987,0
+C,constant,18000,0.0,0,0
+C,constant_literal_fp32,18000,0.00026279687881469727,9389,0

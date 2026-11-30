@@ -1,0 +1,25 @@
+{
+  "statistic": "z_bulk",
+  "epsilon": 1e-06,
+  "alpha_min": 0.05,
+  "gamma": 0.95,
+  "z0": 3.7949883745831783,
+  "tau_z": 0.6678916915180735,
+  "rule": "z0=q90, tau_z=max(q90-q75,epsilon), linear quantiles, pooled frames",
+  "source": "historical OursV2-Affine gamma=0.95, flow A normal frames",
+  "categories": [
+    "pcb",
+    "button_battery",
+    "mint",
+    "zipper",
+    "toothbrush"
+  ],
+  "seeds": [
+    2026,
+    2027,
+    2028
+  ],
+  "normal_frames": 17100,
+  "normal_q75": 3.127096683065105,
+  "normal_q90": 3.7949883745831783
+}

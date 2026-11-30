@@ -31,3 +31,6 @@ wheels/
 /artifacts/**/*.pt
 /artifacts/**/*.pth
 /artifacts/**/*.npy
+
+# Generated Real-IAD Step 2 dataset streams and caches
+/artifacts/realiad_step2/

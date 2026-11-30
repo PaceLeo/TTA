@@ -1,0 +1,45 @@
+{
+  "flow": "B2",
+  "categories": [
+    "pcb",
+    "button_battery",
+    "mint",
+    "zipper",
+    "toothbrush"
+  ],
+  "seeds": [
+    2026,
+    2027,
+    2028
+  ],
+  "methods": [
+    "OursV2-Affine",
+    "OursV2-Cluster"
+  ],
+  "feature_shape_per_image": [
+    1369,
+    768
+  ],
+  "top_k_patch_aggregation": 10,
+  "calibration_quantile": 0.95,
+  "calibration_rule": "nearest-rank ceil(0.95*n), strict score > threshold",
+  "update_order": "predict, record score/prediction, update, synchronize for update timing",
+  "chunk_size": 200,
+  "stream_root": "/home/aiadmin/pace/cnsr-net-post/artifacts/realiad_drift_streams_v1/B2",
+  "feature_root": "/home/aiadmin/pace/cnsr-net-post/artifacts/realiad_drift_features_v1/B2",
+  "reference_root": "/home/aiadmin/pace/cnsr-net-post/artifacts/realiad_fewshot_stream_v1/dinov2_patch_features_fp16/references",
+  "device": "cuda:0",
+  "physical_gpu": 2,
+  "max_frames_per_stream": null,
+  "ours_v2": {
+    "gamma": 0.97,
+    "ridge": 0.03,
+    "rank_or_clusters": 32,
+    "direction": "P0 -> stream",
+    "basis_source": "P0 only",
+    "seed": "sequence seed",
+    "initial_statistics": "P0 design second moment, zero cross moment",
+    "update": "one matched forward ridge update per frame, omit top 10 scoring patches",
+    "threshold": "identity P0 scores on the same 20 Static Calib frames"
+  }
+}

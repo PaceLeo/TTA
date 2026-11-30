@@ -1,0 +1,16 @@
+{
+  "direction": "P0 -> stream",
+  "fixed_basis": "P0-only centered PCA, standardized coordinates",
+  "folds": "same deterministic two folds by physical item as B2 oracle",
+  "ridges": [
+    0.001,
+    0.03,
+    0.3
+  ],
+  "primary_ridge": 0.03,
+  "primary_rank": 32,
+  "max_passes": 12,
+  "minimum_auroc": 0.81,
+  "primary_auroc": 0.8169376218323586,
+  "pass_gate": true
+}

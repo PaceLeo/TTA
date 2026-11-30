@@ -1,0 +1,52 @@
+{
+  "flow": "B1",
+  "categories": [
+    "pcb",
+    "button_battery",
+    "mint",
+    "zipper",
+    "toothbrush"
+  ],
+  "seeds": [
+    2026,
+    2027,
+    2028
+  ],
+  "methods": [
+    "OursV1"
+  ],
+  "feature_shape_per_image": [
+    1369,
+    768
+  ],
+  "top_k_patch_aggregation": 10,
+  "calibration_quantile": 0.95,
+  "calibration_rule": "nearest-rank ceil(0.95*n), strict score > threshold",
+  "update_order": "predict, record score/prediction, update, synchronize for update timing",
+  "chunk_size": 200,
+  "stream_root": "/home/aiadmin/pace/cnsr-net-post/artifacts/realiad_drift_streams_v1/B1",
+  "feature_root": "/home/aiadmin/pace/cnsr-net-post/artifacts/realiad_drift_features_v1/B1",
+  "reference_root": "/home/aiadmin/pace/cnsr-net-post/artifacts/realiad_fewshot_stream_v1/dinov2_patch_features_fp16/references",
+  "device": "cuda:0",
+  "physical_gpu": 3,
+  "max_frames_per_stream": null,
+  "ours_v1": {
+    "normalize_patch_score": true,
+    "gain_shrinkage": 1.0,
+    "match_top_k": 5,
+    "temperature": 0.05,
+    "process_noise_beta": 0.25,
+    "q0_fraction": 0.05,
+    "irls_quantile": 0.95,
+    "block_sizes": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      7
+    ],
+    "weight_floor": "min(LOO frame minimum, LOO block q05)",
+    "distortion_cutoff": "maximum of four LOO frame means"
+  }
+}

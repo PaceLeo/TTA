@@ -1,0 +1,4 @@
+protocol,heldout_fold,fit_normal_frames,fit_physical_ids,fit_unique_sources,scored_frames,global_final_relative_step,global_passes,global_theta_norm,global_max_passes,cluster_max_passes,relative_tolerance,k16_empty_final,k16_min_patch_count,k16_final_relative_step,k16_passes,k32_empty_final,k32_min_patch_count,k32_final_relative_step,k32_passes,k64_empty_final,k64_min_patch_count,k64_final_relative_step,k64_passes
+all_normal_fit,all,380,313,380,400,0.0009260156657546759,8,10.665441513061523,20,30,0.001,0,1799,0.0008541165734641254,28,5,0,0.003946101758629084,30,15,0,0.002025904832407832,30
+item_oof,0,186,155,186,204,0.0009827191242948174,8,10.6964693069458,20,30,0.001,0,723,0.0009250644943676889,18,6,0,0.0008969861664809287,30,16,0,0.0019412327092140913,30
+item_oof,1,194,158,194,196,0.0008164264145307243,8,10.637459754943848,20,30,0.001,0,983,0.0007534054457210004,19,6,0,0.0053175981156528,30,16,0,0.002366970758885145,30

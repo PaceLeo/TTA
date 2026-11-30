@@ -11,6 +11,7 @@ import statistics
 import subprocess
 import sys
 from collections import Counter, defaultdict
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,7 @@ from cnsr_net_post.eval_stream import (  # noqa: E402
     StreamEvaluation,
     StreamFrame,
     evaluate_stream,
+    prediction_journal,
     write_frame_log,
 )
 
@@ -44,7 +46,7 @@ DEFAULT_REFERENCE_ROOT = DEFAULT_FEATURE_ROOT / "references"
 DEFAULT_OUTPUT = PROJECT_ROOT / "results/stream_A"
 DEFAULT_CATEGORIES = ["pcb", "button_battery", "mint", "zipper", "toothbrush"]
 DEFAULT_SEEDS = [2026, 2027, 2028]
-METHOD_ORDER = ["Static", "FramewiseIN", "CausalTPA", "FeatureEMA", "OfflineOracle"]
+METHOD_ORDER = [*BASELINE_CLASSES, "OfflineOracle"]
 SUMMARY_FIELDS = [
     "method",
     "category",
@@ -302,6 +304,9 @@ def run_evaluation(args: argparse.Namespace) -> None:
         "device": args.device,
         "physical_gpu": physical_gpu,
     }
+    if any(m in ("OursV2-Affine", "OursV2-Cluster") for m in methods):
+        run_config["ours_v2"] = dict(gamma=args.ours_v2_gamma, ridge=0.03, rank_or_clusters=32,
+                                     direction="P0 -> stream", seed="sequence seed")
     (output_dir / "run_config.json").write_text(
         json.dumps(run_config, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
@@ -348,18 +353,19 @@ def run_evaluation(args: argparse.Namespace) -> None:
                     if method == "OfflineOracle"
                     else None
                 )
-                model = _build_model(method, oracle_feats if method == "OfflineOracle" else None)
-                evaluation: StreamEvaluation = evaluate_stream(
-                    model=model,
-                    p0_feats=p0_feats,
-                    calibration_feats=calibration_feats,
-                    stream=_frame_iterator(frames, stream_store, device, args.max_frames),
-                    device=device,
-                    chunk_size=200,
-                    quantile=0.95,
-                )
+                if method in ("OursV2-Affine", "OursV2-Cluster"):
+                    model = BASELINE_CLASSES[method](gamma=args.ours_v2_gamma, seed=seed)
+                else:
+                    model = _build_model(method, oracle_feats if method == "OfflineOracle" else None)
                 log_dir = output_dir / "logs"
                 log_path = log_dir / f"{method}__{category}__seed{seed}.csv"
+                journal = prediction_journal(log_path) if method in ("OursV1", "OursV2-Affine", "OursV2-Cluster") else nullcontext(None)
+                with journal as record_prediction:
+                    evaluation: StreamEvaluation = evaluate_stream(
+                        model=model, p0_feats=p0_feats, calibration_feats=calibration_feats,
+                        stream=_frame_iterator(frames, stream_store, device, args.max_frames),
+                        device=device, chunk_size=200, quantile=0.95, record_prediction=record_prediction,
+                    )
                 write_frame_log(log_path, evaluation.frame_rows)
                 result = {
                     "method": method,
@@ -390,6 +396,7 @@ def main() -> None:
     parser.add_argument("--categories", nargs="+", default=DEFAULT_CATEGORIES)
     parser.add_argument("--seeds", nargs="+", type=int, default=DEFAULT_SEEDS)
     parser.add_argument("--methods", nargs="+", choices=METHOD_ORDER)
+    parser.add_argument("--ours-v2-gamma", type=float, default=0.95)
     parser.add_argument("--max-frames", type=int, help="Debug option to evaluate only the first frames")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--physical-gpu", type=int)

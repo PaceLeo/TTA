@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 import torch
 import torch.nn.functional as F
 
 from .eval_stream import BaseStreamingAD
+from .forward_alignment import OursV2Affine, OursV2Cluster
 
 
 class Static(BaseStreamingAD):
@@ -79,8 +82,12 @@ class CausalTPA(BaseStreamingAD):
 class FeatureEMA(Static):
     """Nearest-neighbour prototypes updated with a constant-step EMA."""
 
-    def __init__(self, alpha: float = 0.05, top_k: int = 10) -> None:
+    def __init__(self, alpha: float = 0.05, top_k: int = 10, admit: float = 0.5, ordered_sum: bool = False) -> None:
         super().__init__(top_k=top_k)
+        if not 0 < admit <= 1:
+            raise ValueError("admit must be in (0, 1]")
+        self.ordered_sum = ordered_sum
+        self.admit = admit
         self.alpha = alpha
         self._last_features: torch.Tensor | None = None
         self._last_distances: torch.Tensor | None = None
@@ -102,18 +109,18 @@ class FeatureEMA(Static):
         current = self._last_features
         if current is None:
             current = F.normalize(f_t.float(), dim=1)
-        selected_count = current.shape[0] // 2
+        selected_count = int(current.shape[0] * self.admit)
         selected = torch.argsort(self._last_distances, stable=True)[:selected_count]
         matched_indices = self._last_indices[selected]
         matched_features = current[selected]
         unique_indices, inverse = torch.unique(matched_indices, sorted=True, return_inverse=True)
-        feature_sums = torch.zeros(
-            (unique_indices.numel(), current.shape[1]),
-            dtype=current.dtype,
-            device=current.device,
-        )
-        feature_sums.index_add_(0, inverse, matched_features)
-        counts = torch.bincount(inverse, minlength=unique_indices.numel()).to(current.dtype)
+        counts = torch.bincount(inverse, minlength=unique_indices.numel())
+        if self.ordered_sum:
+            order = torch.argsort(inverse, stable=True)
+            feature_sums = torch.segment_reduce(matched_features[order], "sum", lengths=counts)
+        else:
+            feature_sums = current.new_zeros((unique_indices.numel(), current.shape[1]))
+            feature_sums.index_add_(0, inverse, matched_features)
         means = feature_sums / counts.unsqueeze(1)
         updated = (1.0 - self.alpha) * self.prototypes[unique_indices] + self.alpha * means
         self.prototypes[unique_indices] = F.normalize(updated, dim=1)
@@ -122,11 +129,32 @@ class FeatureEMA(Static):
         self._last_indices = None
 
 
+class _SoftMatch(NamedTuple):
+    reference: torch.Tensor
+    cosine_distance: torch.Tensor
+    top1: torch.Tensor
+    dispersion: torch.Tensor
+    indices: torch.Tensor
+    alpha: torch.Tensor
+
+
+class _PendingFrame(NamedTuple):
+    compensated: torch.Tensor
+    reference: torch.Tensor
+    raw_scale: torch.Tensor
+    confidence: torch.Tensor
+    dispersion: torch.Tensor
+    distortion: torch.Tensor
+
+
 class OursV1(BaseStreamingAD):
-    """Causal global-translation filter with frozen soft nearest-neighbour P0."""
+    """Single-frame translation estimator with frozen raw and cosine P0 banks."""
 
     GRID_SIZE = 37
+    CHANNELS = 768
     BLOCK_SIZES = (6, 6, 6, 6, 6, 7)
+    TAIL_QUANTILE = 0.95
+    NOISE_FRACTION = 0.05
 
     def __init__(
         self,
@@ -136,18 +164,14 @@ class OursV1(BaseStreamingAD):
         normalize_patch_score: bool = True,
         process_noise_beta: float = 0.25,
         gain_shrinkage: float = 0.5,
-        minimum_weight_ratio: float = 0.10,
+        minimum_weight_ratio: float | None = None,
     ) -> None:
-        super().__init__(top_k=top_k)
-        if match_top_k < 1:
-            raise ValueError("match_top_k must be positive")
-        if temperature <= 0:
-            raise ValueError("temperature must be positive")
-        if not 0 <= process_noise_beta <= 1:
-            raise ValueError("process_noise_beta must be in [0, 1]")
-        if not 0 <= gain_shrinkage <= 1:
-            raise ValueError("gain_shrinkage must be in [0, 1]")
-        if not 0 <= minimum_weight_ratio <= 1:
+        super().__init__(top_k)
+        if not 1 <= match_top_k <= 3 * self.GRID_SIZE**2 or temperature <= 0:
+            raise ValueError("invalid neighbour count or softmax temperature")
+        if not 0 <= process_noise_beta <= 1 or not 0 <= gain_shrinkage <= 1:
+            raise ValueError("process_noise_beta and gain_shrinkage must be in [0, 1]")
+        if minimum_weight_ratio is not None and not 0 <= minimum_weight_ratio <= 1:
             raise ValueError("minimum_weight_ratio must be in [0, 1]")
         self.match_top_k = match_top_k
         self.temperature = temperature
@@ -155,302 +179,184 @@ class OursV1(BaseStreamingAD):
         self.process_noise_beta = process_noise_beta
         self.gain_shrinkage = gain_shrinkage
         self.minimum_weight_ratio = minimum_weight_ratio
-        self._pending: dict[str, torch.Tensor] | None = None
+        self._pending: _PendingFrame | None = None
         self.last_diagnostics: dict[str, float | int] = {}
         self.last_residuals: torch.Tensor | None = None
+        self.last_innovation: torch.Tensor | None = None
 
-    def _match(
-        self,
-        query_normalized: torch.Tensor,
-        candidates_raw: torch.Tensor,
-        candidates_normalized: torch.Tensor,
-        candidate_tau_raw: torch.Tensor | None = None,
-        candidate_tau_cos: torch.Tensor | None = None,
-    ) -> dict[str, torch.Tensor]:
-        similarities = query_normalized @ candidates_normalized.T
-        top_similarity, indices = similarities.topk(self.match_top_k, dim=1, sorted=True)
-        weights = (top_similarity / self.temperature).softmax(dim=1)
-        selected_raw = candidates_raw[indices]
-        selected_normalized = candidates_normalized[indices]
-        reference_raw = (weights.unsqueeze(-1) * selected_raw).sum(dim=1)
-        reference_normalized = F.normalize(
-            (weights.unsqueeze(-1) * selected_normalized).sum(dim=1), dim=1, eps=1e-8
-        )
-        dispersion = (
-            weights
-            * (selected_normalized - reference_normalized.unsqueeze(1)).square().sum(dim=2)
-        ).sum(dim=1).clamp_min(0).sqrt()
-        output = {
-            "indices": indices,
-            "weights": weights,
-            "reference_raw": reference_raw,
-            "reference_normalized": reference_normalized,
-            "dispersion": dispersion,
-            "top1": top_similarity[:, 0].clamp(-1.0, 1.0),
-        }
-        if candidate_tau_raw is not None and candidate_tau_cos is not None:
-            output["tau_raw"] = (weights * candidate_tau_raw[indices]).sum(dim=1)
-            output["tau_cos"] = (weights * candidate_tau_cos[indices]).sum(dim=1)
-        return output
+    def _match(self, query: torch.Tensor, held_out: int | None = None) -> _SoftMatch:
+        unit_query = F.normalize(query, dim=1)
+        similarities = unit_query @ self.p0_normalized.T
+        if held_out is not None:
+            n = query.shape[0]
+            similarities[:, held_out * n : (held_out + 1) * n] = -torch.inf
+        top, indices = similarities.topk(self.match_top_k, dim=1)
+        alpha = (top / self.temperature).softmax(dim=1)
+        raw_reference = torch.bmm(alpha.unsqueeze(1), self.p0_raw[indices]).squeeze(1)
+        unit_reference = F.normalize(raw_reference, dim=1)
+        cosine_distance = 1 - (unit_query * unit_reference).sum(dim=1).clamp(-1, 1)
+        distances = (self.p0_normalized[indices] - unit_reference.unsqueeze(1)).norm(dim=2)
+        dispersion = (alpha * distances).sum(dim=1)
+        return _SoftMatch(raw_reference, cosine_distance, top[:, 0].clamp(-1, 1), dispersion, indices, alpha)
 
     @staticmethod
-    def _coherence(residuals: torch.Tensor, weights: torch.Tensor) -> torch.Tensor:
-        selected = weights.unsqueeze(1) * residuals
-        numerator = selected.sum(dim=0).norm()
-        denominator = (weights * residuals.norm(dim=1)).sum()
-        return numerator / denominator.clamp_min(1e-12)
+    def _regularize(scales: torch.Tensor) -> torch.Tensor:
+        return ((scales.square() + scales.median().square()) * 0.5).sqrt().clamp_min(1e-6)
 
-    @classmethod
-    def _block_means(
-        cls, residuals: torch.Tensor, weights: torch.Tensor
-    ) -> tuple[torch.Tensor, torch.Tensor]:
-        grid_weights = weights.reshape(cls.GRID_SIZE, cls.GRID_SIZE)
-        grid_residuals = residuals.reshape(cls.GRID_SIZE, cls.GRID_SIZE, -1)
-        block_weights: list[torch.Tensor] = []
-        block_means: list[torch.Tensor] = []
-        row_start = 0
-        for height in cls.BLOCK_SIZES:
-            column_start = 0
-            for width in cls.BLOCK_SIZES:
-                block_weight_map = grid_weights[
-                    row_start : row_start + height, column_start : column_start + width
-                ]
-                block_residual = grid_residuals[
-                    row_start : row_start + height, column_start : column_start + width
-                ]
-                block_weight = block_weight_map.sum()
-                weighted_sum = (block_residual * block_weight_map.unsqueeze(-1)).sum(dim=(0, 1))
-                block_weights.append(block_weight)
-                block_means.append(weighted_sum / block_weight.clamp_min(1e-12))
-                column_start += width
-            row_start += height
-        return torch.stack(block_weights), torch.stack(block_means)
+    def _correspondence(self, top1: torch.Tensor, dispersion: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        # Both excess spread and loss of cosine similarity must be present.
+        spread_excess = (dispersion / self.loo_dispersion_mean.clamp_min(1e-6) - 1).clamp_min(0)
+        similarity_loss = (self.loo_top1_mean - top1).clamp_min(0) / (1 - self.loo_top1_mean).clamp_min(1e-6)
+        distortion = spread_excess * similarity_loss
+        return (1 + distortion).reciprocal(), distortion.mean()
 
     @staticmethod
-    def _block_observation_variance(
-        block_weights: torch.Tensor,
-        block_means: torch.Tensor,
-        mean_residual: torch.Tensor,
-        mean_confidence: torch.Tensor,
-    ) -> tuple[torch.Tensor, torch.Tensor]:
-        total_weight = block_weights.sum()
-        squared_weight_sum = block_weights.square().sum()
-        effective_blocks = total_weight.square() / squared_weight_sum.clamp_min(1e-12)
-        variance = (
-            block_weights.square().unsqueeze(1)
-            * (block_means - mean_residual.unsqueeze(0)).square()
-        ).sum(dim=0) / total_weight.square().clamp_min(1e-12)
-        correction = effective_blocks / (effective_blocks - 1.0).clamp_min(1.0)
-        variance = variance * correction / mean_confidence.clamp_min(1e-3)
-        return variance, effective_blocks
+    def _outlyingness(residuals: torch.Tensor, scales: torch.Tensor) -> torch.Tensor:
+        center = residuals.T.contiguous().median(dim=1).values
+        return (residuals - center).norm(dim=1) / scales
 
-    def _fit_local_scales(self) -> None:
-        held_out_residuals: list[torch.Tensor] = []
-        held_out_top1: list[torch.Tensor] = []
-        held_out_dispersion: list[torch.Tensor] = []
-        held_out_tau_raw: list[torch.Tensor] = []
-        held_out_tau_cos: list[torch.Tensor] = []
+    def _patch_weights(self, z: torch.Tensor, confidence: torch.Tensor) -> torch.Tensor:
+        cutoff = self.irls_cutoff * (z.median() / self.irls_median).clamp_min(1)
+        return (1 - (z / cutoff).square()).clamp_min(0).square() * confidence
 
-        for held_out in range(self.p0_raw.shape[0]):
-            query = self.p0_raw[held_out]
-            remaining_mask = torch.arange(self.p0_raw.shape[0], device=query.device) != held_out
-            candidates = self.p0_raw[remaining_mask].reshape(-1, self.p0_raw.shape[-1])
-            matched = self._match(
-                F.normalize(query, dim=1, eps=1e-8),
-                candidates,
-                F.normalize(candidates, dim=1, eps=1e-8),
-            )
-            residuals = query - matched["reference_raw"]
-            cosine_distance = 1.0 - (
-                F.normalize(query, dim=1, eps=1e-8) * matched["reference_normalized"]
-            ).sum(dim=1).clamp(-1.0, 1.0)
-            held_out_residuals.append(residuals)
-            held_out_top1.append(matched["top1"])
-            held_out_dispersion.append(matched["dispersion"])
-            held_out_tau_raw.append(residuals.norm(dim=1))
-            held_out_tau_cos.append(cosine_distance.clamp_min(0.0))
+    def _observation(
+        self, residuals: torch.Tensor, weights: torch.Tensor, confidence: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        block_weights = self.block_membership @ weights
+        block_sums = self.block_membership @ (weights[:, None] * residuals)
+        total = block_weights.sum().clamp_min(1e-12)
+        summed = block_sums.sum(dim=0)
+        mean = summed / total
+        coherence = (summed.norm() / (weights @ residuals.norm(dim=1)).clamp_min(1e-12)).clamp(0, 1)
+        # W_b * (block_mean - mean) is defined even for an empty block.
+        deviations = (block_sums - block_weights[:, None] * mean) / total
+        inverse_effective_blocks = (block_weights / total).square().sum()
+        dof = 1 - inverse_effective_blocks
+        variance = deviations.square().sum(dim=0) / dof.clamp_min(1e-7) / confidence.mean().clamp_min(1e-12)
+        return mean, coherence, variance, dof
 
-        all_tau_raw = torch.cat(held_out_tau_raw)
-        all_tau_cos = torch.cat(held_out_tau_cos)
-        median_raw = all_tau_raw.median().clamp_min(1e-6)
-        median_cos = all_tau_cos.median().clamp_min(1e-6)
-        self.tau_raw = (0.5 * all_tau_raw.square() + 0.5 * median_raw.square()).sqrt().clamp_min(1e-6)
-        self.tau_cos = (0.5 * all_tau_cos.square() + 0.5 * median_cos.square()).sqrt().clamp_min(1e-6)
-        self._loo_top1 = torch.cat(held_out_top1)
-        self._loo_dispersion = torch.cat(held_out_dispersion)
-        self.loo_top1_mean = self._loo_top1.mean().clamp_min(1e-6)
-        self.loo_dispersion_q95 = torch.quantile(self._loo_dispersion, 0.95).clamp_min(1e-6)
-        self._loo_dispersion_scale = self.loo_dispersion_q95
-
-        normalized_residuals = []
-        for residuals, scales in zip(held_out_residuals, held_out_tau_raw):
-            centered = residuals - residuals.median(dim=0).values.unsqueeze(0)
-            normalized_residuals.append(centered.norm(dim=1) / scales.clamp_min(1e-6))
-        all_z = torch.cat(normalized_residuals)
-        self.irls_median = all_z.median().clamp_min(1e-6)
-        self.irls_cutoff = torch.quantile(all_z, 0.95).clamp_min(self.irls_median)
-
-        calibration_coherence: list[torch.Tensor] = []
-        calibration_block_variances: list[torch.Tensor] = []
-        for residuals, scales, top1, dispersion in zip(
-            held_out_residuals,
-            torch.cat(held_out_tau_raw).split(self.p0_raw.shape[1]),
-            self._loo_top1.split(self.p0_raw.shape[1]),
-            self._loo_dispersion.split(self.p0_raw.shape[1]),
-        ):
-            centered = residuals - residuals.median(dim=0).values.unsqueeze(0)
-            z = centered.norm(dim=1) / scales.clamp_min(1e-6)
-            cutoff = self.irls_cutoff * torch.maximum(
-                z.median() / self.irls_median, z.new_tensor(1.0)
-            )
-            irls = (1.0 - (z / cutoff.clamp_min(1e-6)).square()).square()
-            irls = torch.where(z < cutoff, irls, torch.zeros_like(irls))
-            corr = self._correspondence_confidence(top1, dispersion)
-            combined = irls * corr
-            calibration_coherence.append(self._coherence(residuals, combined))
-            mean_residual = (residuals * combined.unsqueeze(1)).sum(dim=0) / combined.sum().clamp_min(1e-6)
-            block_weights, block_means = self._block_means(residuals, combined)
-            block_variance, _ = self._block_observation_variance(
-                block_weights, block_means, mean_residual, corr.mean()
-            )
-            calibration_block_variances.append(block_variance)
-
-        self.corr_ambiguity_baseline = float(self._loo_dispersion.mean().item())
-        loo_frame_distortions = [
-            self._frame_corr_distortion(top1, dispersion)
-            for top1, dispersion in zip(
-                self._loo_top1.split(self.p0_raw.shape[1]),
-                self._loo_dispersion.split(self.p0_raw.shape[1]),
-            )
-        ]
-        self.corr_distortion_cutoff = torch.quantile(
-            torch.stack(loo_frame_distortions), 0.95
-        ).clamp_min(0.0)
-        self.coherence_baseline = torch.stack(calibration_coherence).mean().clamp(0.0, 0.999)
-        base_block_variance = torch.stack(calibration_block_variances).mean(dim=0).clamp_min(1e-8)
-        self.process_noise_floor = 0.05 * base_block_variance
-        self.theta = torch.zeros_like(base_block_variance)
-        self.variance = 0.05 * base_block_variance
-        self.process_noise = self.process_noise_floor.clone()
-
-    def _correspondence_confidence(
-        self, top1: torch.Tensor, dispersion: torch.Tensor
-    ) -> torch.Tensor:
-        top1_confidence = (top1 / self.loo_top1_mean).clamp(0.05, 1.0)
-        dispersion_confidence = (
-            self._loo_dispersion_scale / dispersion.clamp_min(1e-6)
-        ).clamp(max=1.0).clamp_min(0.05)
-        return (top1_confidence * dispersion_confidence).clamp(1e-3, 1.0)
-
-    def _frame_corr_distortion(
-        self, top1: torch.Tensor, dispersion: torch.Tensor
-    ) -> torch.Tensor:
-        dispersion_excess = dispersion / self._loo_dispersion_scale
-        similarity_drop = (self.loo_top1_mean - top1).clamp_min(0.0) / self.loo_top1_mean
-        return (dispersion_excess + similarity_drop).mean()
-
+    @torch.no_grad()
     def init_from_p0(self, p0_feats: torch.Tensor) -> None:
-        if p0_feats.ndim != 3 or tuple(p0_feats.shape[1:]) != (self.GRID_SIZE**2, 768):
-            raise ValueError("OursV1 expects P0 features with shape (4, 1369, 768)")
-        if p0_feats.shape[0] != 4:
-            raise ValueError("OursV1 requires exactly four P0 reference images")
-        self.p0_raw = p0_feats.float().detach().clone()
-        self.p0_normalized = F.normalize(self.p0_raw.reshape(-1, 768), dim=1, eps=1e-8)
-        self._fit_local_scales()
+        shape = (4, self.GRID_SIZE**2, self.CHANNELS)
+        if tuple(p0_feats.shape) != shape:
+            raise ValueError(f"OursV1 expects P0 with shape {shape}")
+        self.p0_raw = p0_feats.detach().float().flatten(0, 1).clone()
+        self.p0_normalized = F.normalize(self.p0_raw, dim=1)
+        axis = torch.tensor(
+            [i for i, size in enumerate(self.BLOCK_SIZES) for _ in range(size)], device=p0_feats.device
+        )
+        count = len(self.BLOCK_SIZES)
+        block_ids = (axis[:, None] * count + axis).flatten()
+        self.block_membership = F.one_hot(block_ids, count**2).T.contiguous().float()
+
+        frames = self.p0_raw.view(shape)
+        loo = [self._match(frame, held_out=i) for i, frame in enumerate(frames)]
+        residuals = [frame - match.reference for frame, match in zip(frames, loo)]
+        self.tau_raw = self._regularize(torch.cat([e.norm(dim=1) for e in residuals]))
+        self.tau_cos = self._regularize(torch.cat([match.cosine_distance for match in loo]))
+        self.loo_top1_mean = torch.cat([match.top1 for match in loo]).mean()
+        self.loo_dispersion_mean = torch.cat([match.dispersion for match in loo]).mean()
+
+        # Each held-out query owns one prototype scale, in original bank order.
+        z = [self._outlyingness(e, tau) for e, tau in zip(residuals, self.tau_raw.view(4, -1))]
+        all_z = torch.cat(z)
+        self.irls_median = all_z.median().clamp_min(1e-6)
+        self.irls_cutoff = torch.quantile(all_z, self.TAIL_QUANTILE).clamp_min(1e-6)
+        coherences, distortions, variances, block_ratios, frame_ratios = [], [], [], [], []
+        block_sizes = self.block_membership.sum(dim=1)
+        for e, match, frame_z in zip(residuals, loo, z):
+            confidence, distortion = self._correspondence(match.top1, match.dispersion)
+            weights = self._patch_weights(frame_z, confidence)
+            _, coherence, variance, _ = self._observation(e, weights, confidence)
+            coherences.append(coherence)
+            distortions.append(distortion)
+            variances.append(variance)
+            block_ratios.append((self.block_membership @ weights) / block_sizes)
+            frame_ratios.append(weights.mean())
+
+        self.coherence_baseline = torch.stack(coherences).mean()
+        self.distortion_cutoff = torch.stack(distortions).max()
+        self.weight_floor = torch.minimum(
+            torch.quantile(torch.cat(block_ratios), 0.05), torch.stack(frame_ratios).min()
+        )
+        if self.minimum_weight_ratio is not None:
+            self.weight_floor = self.weight_floor.new_tensor(self.minimum_weight_ratio)
+        self.process_noise_floor = (self.NOISE_FRACTION * torch.stack(variances).mean(dim=0)).clamp_min(1e-12)
+        self.theta = torch.zeros_like(self.process_noise_floor)
+        self.variance = self.process_noise_floor.clone()
+        self.process_noise = self.process_noise_floor.clone()
         self._pending = None
         self.last_diagnostics = {}
-        self.last_residuals = None
+        self.last_residuals = self.last_innovation = None
 
+    @torch.no_grad()
     def predict(self, f_t: torch.Tensor) -> tuple[float, torch.Tensor]:
-        if f_t.ndim != 2 or tuple(f_t.shape) != (self.GRID_SIZE**2, 768):
-            raise ValueError("OursV1 expects frame features with shape (1369, 768)")
-        compensated = f_t.float() - self.theta.unsqueeze(0)
-        matched = self._match(
-            F.normalize(compensated, dim=1, eps=1e-8),
-            self.p0_raw.reshape(-1, 768),
-            self.p0_normalized,
-            self.tau_raw,
-            self.tau_cos,
+        if tuple(f_t.shape) != (self.GRID_SIZE**2, self.CHANNELS):
+            raise ValueError("Frame features must match the P0 grid and channel dimension")
+        compensated = f_t.float() - self.theta
+        match = self._match(compensated)
+        confidence, distortion = self._correspondence(match.top1, match.dispersion)
+        raw_scale = (match.alpha * self.tau_raw[match.indices]).sum(dim=1)
+        self._pending = _PendingFrame(
+            compensated, match.reference, raw_scale, confidence, match.dispersion.mean(), distortion
         )
-        residuals = compensated - matched["reference_raw"]
-        normalized_compensated = F.normalize(compensated, dim=1, eps=1e-8)
-        cosine_distance = 1.0 - (
-            normalized_compensated * matched["reference_normalized"]
-        ).sum(dim=1).clamp(-1.0, 1.0)
-        patch_scores = cosine_distance.clamp_min(0.0)
+        scores = match.cosine_distance
         if self.normalize_patch_score:
-            patch_scores = patch_scores / matched["tau_cos"].clamp_min(1e-6)
-        self._pending = {
-            "residuals": residuals,
-            "tau_raw": matched["tau_raw"].clamp_min(1e-6),
-            "top1": matched["top1"],
-            "dispersion": matched["dispersion"],
-        }
-        return self.image_score(patch_scores), patch_scores
+            scores = scores / (match.alpha * self.tau_cos[match.indices]).sum(dim=1)
+        return self.image_score(scores), scores
 
+    @torch.no_grad()
     def update(self, f_t: torch.Tensor) -> None:
-        if self._pending is None:
-            raise RuntimeError("OursV1.update must follow predict for the same frame")
         pending = self._pending
+        if pending is None:
+            raise RuntimeError("OursV1.update must follow predict for the same frame")
         self._pending = None
-        residuals = pending["residuals"]
-        self.last_residuals = residuals.detach()
-        centered = residuals - residuals.median(dim=0).values.unsqueeze(0)
-        z = centered.norm(dim=1) / pending["tau_raw"].clamp_min(1e-6)
-        cutoff = self.irls_cutoff * torch.maximum(
-            z.median() / self.irls_median, z.new_tensor(1.0)
+        residuals = pending.compensated - pending.reference
+        weights = self._patch_weights(self._outlyingness(residuals, pending.raw_scale), pending.confidence)
+        innovation, coherence, noise, dof = self._observation(residuals, weights, pending.confidence)
+        ratio = weights.mean()
+        abstain = (
+            (ratio < self.weight_floor) | (ratio == 0) | (dof <= 0)
+            | ((pending.distortion > self.distortion_cutoff) & (coherence <= self.coherence_baseline))
         )
-        irls = (1.0 - (z / cutoff.clamp_min(1e-6)).square()).square()
-        irls = torch.where(z < cutoff, irls, torch.zeros_like(irls))
-        confidence = self._correspondence_confidence(pending["top1"], pending["dispersion"])
-        patch_weights = irls * confidence
-        weight_ratio = patch_weights.mean()
-        mean_confidence = (confidence * irls).sum() / irls.sum().clamp_min(1e-6)
-        corr_distortion = self._frame_corr_distortion(pending["top1"], pending["dispersion"])
-        mean_residual = (residuals * patch_weights.unsqueeze(1)).sum(dim=0) / patch_weights.sum().clamp_min(1e-6)
-        coherence = self._coherence(residuals, patch_weights)
-        block_weights, block_means = self._block_means(residuals, patch_weights)
-        block_variance, effective_blocks = self._block_observation_variance(
-            block_weights, block_means, mean_residual, mean_confidence
-        )
-
-        low_weight = bool((weight_ratio < self.minimum_weight_ratio).item())
-        invalid_block_count = bool((effective_blocks <= 1.0).item())
-        unseen_correspondence = bool(
-            ((corr_distortion > self.corr_distortion_cutoff) & (coherence < self.coherence_baseline)).item()
-        )
-        abstained = low_weight or invalid_block_count or unseen_correspondence
-        mean_gain = 0.0
-        if not abstained:
-            predicted_variance = self.variance + self.process_noise
-            raw_gain = predicted_variance / (predicted_variance + block_variance).clamp_min(1e-8)
-            mean_raw_gain = raw_gain.mean()
-            gain = (1.0 - self.gain_shrinkage) * raw_gain + self.gain_shrinkage * mean_raw_gain
-            mean_gain = float(gain.mean().item())
-            consistency_gate = (
-                (coherence - self.coherence_baseline)
-                / (1.0 - self.coherence_baseline).clamp_min(1e-6)
-            ).clamp(0.0, 1.0)
-            excess_innovation = (
-                mean_residual.square() - block_variance - self.variance
-            ).clamp_min(0.0)
+        mean_gain = ratio.new_zeros(())
+        if not abstain.item():
+            gamma = ((coherence - self.coherence_baseline) / (1 - self.coherence_baseline).clamp_min(1e-7)).clamp(0, 1)
+            excess = (innovation.square() - noise - self.variance).clamp_min(0)
             self.process_noise = torch.maximum(
                 self.process_noise_floor,
-                (1.0 - self.process_noise_beta) * self.process_noise
-                + self.process_noise_beta * consistency_gate * excess_innovation,
+                (1 - self.process_noise_beta) * self.process_noise + self.process_noise_beta * gamma * excess,
             )
-            self.theta = self.theta + gain * mean_residual
-            self.variance = ((1.0 - gain) * predicted_variance).clamp_min(1e-8)
+            prior = self.variance + self.process_noise
+            gain_diag = (prior / (prior + noise.clamp_min(1e-12))).clamp(max=1 - torch.finfo(prior.dtype).eps)
+            mean_gain = gain_diag.mean()
+            gain = torch.lerp(gain_diag, mean_gain.expand_as(gain_diag), self.gain_shrinkage)
+            self.theta = self.theta + gain * innovation
+            self.variance = (1 - gain) * prior
 
-        self.last_diagnostics = {
-            "coherence": float(coherence.item()),
-            "corr_ambiguity": float(pending["dispersion"].mean().item()),
-            "eff_weight_ratio": float(weight_ratio.item()),
-            "abstained": int(abstained),
-            "mean_gain": mean_gain,
-            "theta_norm": float(self.theta.norm().item()),
+        # A read-only observer can take a spectrum of these pre-update innovations.
+        self.last_residuals = residuals
+        self.last_innovation = innovation
+        probes = torch.stack((coherence, pending.dispersion, ratio, abstain, mean_gain,
+                              self.theta.norm(), pending.distortion, noise.mean())).tolist()
+        self.last_diagnostics = dict(zip(
+            ("coherence", "corr_ambiguity", "eff_weight_ratio", "abstained", "mean_gain",
+             "theta_norm", "corr_distortion", "mean_observation_variance"), probes
+        ))
+        self.last_diagnostics["abstained"] = int(probes[3])
+
+    def calibration_summary(self) -> dict[str, float]:
+        return {
+            "m0": self.irls_median.item(),
+            "c_cut": self.irls_cutoff.item(),
+            "tail_width_ratio": (self.irls_cutoff / self.irls_median).item(),
+            "loo_mean_top1": self.loo_top1_mean.item(),
+            "loo_mean_dispersion": self.loo_dispersion_mean.item(),
+            "c_base": self.coherence_baseline.item(),
+            "distortion_cutoff": self.distortion_cutoff.item(),
+            "effective_weight_floor": self.weight_floor.item(),
+            "mean_q0": self.process_noise_floor.mean().item(),
         }
-        del f_t
 
 
 class OfflineOracle(Static):
@@ -470,4 +376,6 @@ BASELINE_CLASSES: dict[str, type[BaseStreamingAD]] = {
     "CausalTPA": CausalTPA,
     "FeatureEMA": FeatureEMA,
     "OursV1": OursV1,
+    "OursV2-Affine": OursV2Affine,
+    "OursV2-Cluster": OursV2Cluster,
 }

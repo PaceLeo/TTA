@@ -1,0 +1,5 @@
+method,n,frozen,detected,auroc
+0.95,825,0,272,0.7617884009117524
+Oracle-Freeze-Detected,825,284,284,0.7643878622322007
+Oracle-Freeze-Subtle,825,541,284,0.7722263276437527
+Oracle-Burst-Freeze,825,825,306,0.7775597521058532

@@ -6,13 +6,27 @@ import csv
 import math
 import time
 from abc import ABC, abstractmethod
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable
+from typing import Callable, Iterable, Iterator
 
 import numpy as np
 import torch
 from sklearn.metrics import roc_auc_score
+
+
+SCORE_FIELDS = ["frame_id", "label", "score", "pred", "tau_0"]
+
+
+@contextmanager
+def prediction_journal(path: Path) -> Iterator[Callable[[dict[str, float | int]], None]]:
+    """Publish each prediction immediately, before the update for that frame."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", buffering=1, newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=SCORE_FIELDS, lineterminator="\n")
+        writer.writeheader()
+        yield writer.writerow
 
 
 @dataclass(frozen=True)
@@ -74,6 +88,7 @@ def evaluate_stream(
     chunk_size: int = 200,
     quantile: float = 0.95,
     frame_observer: Callable[[StreamFrame, BaseStreamingAD], None] | None = None,
+    record_prediction: Callable[[dict[str, float | int]], None] | None = None,
 ) -> StreamEvaluation:
     """Run calibration and a single-image causal stream in fixed order."""
     if chunk_size < 1:
@@ -96,6 +111,8 @@ def evaluate_stream(
             "tau_0": tau_0,
         }
         frame_rows.append(row)
+        if record_prediction is not None:
+            record_prediction(row)
 
         if device.type == "cuda":
             torch.cuda.synchronize(device)
@@ -140,19 +157,13 @@ def evaluate_stream(
 
 def write_frame_log(path: Path, frame_rows: list[dict[str, float | int]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8") as stream:
-        diagnostic_fields = [
-            "coherence",
-            "corr_ambiguity",
-            "eff_weight_ratio",
-            "abstained",
-            "mean_gain",
-            "theta_norm",
-        ]
+    temporary = path.with_suffix(".csv.partial")
+    with temporary.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(
             stream,
-            fieldnames=["frame_id", "label", "score", "pred", "tau_0", *diagnostic_fields],
+            fieldnames=list(frame_rows[0]) if frame_rows else SCORE_FIELDS,
             lineterminator="\n",
         )
         writer.writeheader()
         writer.writerows(frame_rows)
+    temporary.replace(path)

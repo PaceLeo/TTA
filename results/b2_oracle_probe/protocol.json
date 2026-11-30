@@ -1,0 +1,42 @@
+{
+  "flow": "B2",
+  "categories": [
+    "pcb",
+    "button_battery",
+    "mint",
+    "zipper",
+    "toothbrush"
+  ],
+  "seeds": [
+    2026,
+    2027,
+    2028
+  ],
+  "stream_frames": 18000,
+  "image_score": "top-10 mean patch cosine nearest-neighbour distance, fixed raw P0",
+  "method_names": [
+    "MeanShift",
+    "GlobalShift",
+    "CORAL",
+    "MatchedAffine32",
+    "Cluster16",
+    "Cluster32",
+    "Cluster64"
+  ],
+  "clusters": [
+    16,
+    32,
+    64
+  ],
+  "global_passes": 20,
+  "cluster_passes": 30,
+  "rtol": 0.001,
+  "ridge_over_mean_eigenvalue": 0.001,
+  "matched_affine_rank": 32,
+  "oracle_threshold": "Static cold-start tau_0",
+  "oof": "two deterministic physical-item folds, fit only true normals from other fold in same segment",
+  "full_fit": "all 380 labeled clean frames in segment; scores include these normals",
+  "max_abs_static_score_error": 5.662441253662109e-07,
+  "actual_fit_count": 135,
+  "cluster_init": "spherical farthest-first followed by at most 50 Lloyd iterations"
+}

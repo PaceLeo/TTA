@@ -1,0 +1,9 @@
+{
+  "spectral": "1B-3",
+  "directional": "1C-1",
+  "parameters": {
+    "beta": 1.0,
+    "ridge": 0.005,
+    "direction": "linear"
+  }
+}

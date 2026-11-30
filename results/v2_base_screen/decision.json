@@ -1,0 +1,30 @@
+{
+  "base": "OursV2-Affine",
+  "rank": 32,
+  "beta": 0.0,
+  "ridge": 0.03,
+  "gamma": 0.95,
+  "hard_trim": 10,
+  "forgetting": "scalar",
+  "disposition": "stop_base_screen",
+  "screening_flows": [
+    "B2",
+    "C"
+  ],
+  "passing": [],
+  "screen_thresholds": {
+    "B2_auroc_min": 0.8,
+    "B2_static_fpr_max": 0.085,
+    "C_auroc_min": 0.77
+  },
+  "candidate_four_flow_timing_qualified": false,
+  "combination": {
+    "spectral": "1B-3",
+    "directional": "1C-1",
+    "parameters": {
+      "beta": 1.0,
+      "ridge": 0.005,
+      "direction": "linear"
+    }
+  }
+}

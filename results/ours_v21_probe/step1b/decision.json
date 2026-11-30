@@ -1,0 +1,7 @@
+{
+  "criteria": {
+    "mint_B2_400_alpha_le_half": "<0.30",
+    "C_burst_above": ">=0.55"
+  },
+  "passing": []
+}

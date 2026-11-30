@@ -1,0 +1,16 @@
+category,seed,p0_views,p0_has_c5
+pcb,2026,"C2,C3,C4,C5",1
+pcb,2027,"C1,C2,C3,C4",0
+pcb,2028,"C2,C3,C4,C5",1
+button_battery,2026,"C1,C2,C3,C5",1
+button_battery,2027,"C1,C3,C4,C5",1
+button_battery,2028,"C1,C2,C3,C5",1
+mint,2026,"C1,C3,C4,C5",1
+mint,2027,"C1,C3,C4,C5",1
+mint,2028,"C1,C3,C4,C5",1
+zipper,2026,"C1,C2,C3,C4",0
+zipper,2027,"C1,C2,C3,C4",0
+zipper,2028,"C1,C3,C4,C5",1
+toothbrush,2026,"C1,C2,C3,C4",0
+toothbrush,2027,"C1,C2,C3,C5",1
+toothbrush,2028,"C1,C3,C4,C5",1

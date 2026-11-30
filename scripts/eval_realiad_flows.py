@@ -1,4 +1,4 @@
-"""Evaluate the five causal baselines on a generated Real-IAD flow.
+"""Evaluate causal methods and the offline oracle on a Real-IAD flow.
 
 The runner accepts the original A stream and the generated B1, B2, and C
 streams.  It keeps the existing predict-then-update loop and adds flow-aware
@@ -16,6 +16,7 @@ import statistics
 import subprocess
 import sys
 from collections import Counter, defaultdict
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -38,10 +39,12 @@ from cnsr_net_post.eval_stream import (  # noqa: E402
     StreamEvaluation,
     StreamFrame,
     evaluate_stream,
+    prediction_journal,
 )
 
 
-METHOD_ORDER = ["Static", "FramewiseIN", "CausalTPA", "FeatureEMA", "OursV1", "OfflineOracle"]
+METHOD_ORDER = [*BASELINE_CLASSES, "OfflineOracle"]
+V2_METHODS = ("OursV2-Affine", "OursV2-Cluster")
 DEFAULT_CATEGORIES = ["pcb", "button_battery", "mint", "zipper", "toothbrush"]
 DEFAULT_SEEDS = [2026, 2027, 2028]
 DEFAULT_FLOW_ROOTS = {
@@ -322,6 +325,49 @@ def _probe_summary(frame_rows: list[dict[str, Any]]) -> dict[str, float]:
     return result
 
 
+class B2ResidualSpectrum:
+    """Post-update observer for pre-update residuals of true normals in [400, 800)."""
+
+    def __init__(self) -> None:
+        self.gram: torch.Tensor | None = None
+        self.innovations: list[torch.Tensor] = []
+        self.patch_count = 0
+
+    def collect(self, frame: StreamFrame, model: BaseStreamingAD) -> None:
+        if not 400 <= frame.frame_id < 800 or frame.label != 0:
+            return
+        if not isinstance(model, OursV1) or model.last_residuals is None or model.last_innovation is None:
+            raise RuntimeError("B2 spectrum requires OursV1 innovations for this frame")
+        residuals = model.last_residuals
+        if self.gram is None:
+            self.gram = residuals.new_zeros((residuals.shape[1], residuals.shape[1]), dtype=torch.float64)
+        # E.T @ E is additive across frames. Accumulate the FP32 products in FP64.
+        self.gram.add_(residuals.T @ residuals)
+        self.patch_count += residuals.shape[0]
+        self.innovations.append(model.last_innovation.detach())
+
+    def save(self, path: Path) -> list[dict[str, Any]]:
+        if self.gram is None:
+            return []
+        patch_spectrum = torch.linalg.eigvalsh(self.gram.cpu()).flip(0).clamp_min(0).sqrt()
+        frame_spectrum = torch.linalg.svdvals(torch.stack(self.innovations).cpu().double())
+        path.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(path, patch=patch_spectrum.numpy(), frame=frame_spectrum.numpy())
+        rows = []
+        for level, singular, n in (("patch", patch_spectrum, self.patch_count),
+                                   ("frame", frame_spectrum, len(self.innovations))):
+            energy = singular.square()
+            total = energy.sum()
+            p = energy / total if total > 0 else torch.full_like(energy, float("nan"))
+            rows.append({
+                "matrix": level, "normal_frame_count": len(self.innovations),
+                "matrix_rows": n, "matrix_columns": self.gram.shape[0],
+                "top8_energy": p[:8].sum().item(), "top16_energy": p[:16].sum().item(),
+                "effective_rank": (-(p * p.clamp_min(1e-30).log()).sum()).exp().item(),
+            })
+        return rows
+
+
 def _safe_median(values: list[float]) -> float:
     return float(np.median(values)) if values else float("nan")
 
@@ -477,10 +523,12 @@ def _write_frame_log(
         "frame_id", "label", "score", "pred", "tau_0", "view", "anomaly_class",
         "source_image_path", "image_path", "segment", "transform_stage",
         "brightness_factor", "spatial_amplitude", "blur_sigma", "poison_group", "poison_class",
-        "coherence", "corr_ambiguity", "eff_weight_ratio", "abstained", "mean_gain", "theta_norm",
     ]
+    if frame_rows:
+        fields.extend(field for field in frame_rows[0] if field not in fields)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8") as target:
+    temporary = path.with_suffix(".csv.partial")
+    with temporary.open("w", newline="", encoding="utf-8") as target:
         writer = csv.DictWriter(target, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for result in frame_rows:
@@ -489,13 +537,14 @@ def _write_frame_log(
                 **result,
                 **{field: metadata.get(field, "") for field in fields if field not in result},
             })
+    temporary.replace(path)
 
 
-def _save_summary(path: Path, rows: list[dict[str, Any]]) -> None:
+def _save_summary(path: Path, rows: list[dict[str, Any]], fields: list[str] | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".partial")
     with temporary.open("w", newline="", encoding="utf-8") as target:
-        writer = csv.DictWriter(target, fieldnames=SUMMARY_FIELDS, lineterminator="\n")
+        writer = csv.DictWriter(target, fieldnames=fields or SUMMARY_FIELDS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     os.replace(temporary, path)
@@ -558,8 +607,14 @@ def run_evaluation(args: argparse.Namespace) -> None:
     reference_root = args.reference_root.resolve()
     output_dir = args.output.resolve()
     stream_manifest = json.loads((stream_root / "manifest.json").read_text(encoding="utf-8"))
-    if stream_manifest.get("flow") != flow:
-        raise ValueError(f"Stream manifest declares flow {stream_manifest.get('flow')!r}, requested {flow!r}")
+    declared_flow = stream_manifest.get("flow")
+    if declared_flow is None and stream_manifest.get("experiment_name") == "realiad_fewshot_first_item_stream_v1":
+        declared_flow = "A"
+        sequence_length = stream_manifest["test_stream"]["length"]
+    else:
+        sequence_length = stream_manifest.get("sequence_length")
+    if declared_flow != flow or sequence_length is None:
+        raise ValueError(f"Invalid stream manifest for {flow!r}: flow={declared_flow!r}, length={sequence_length}")
     feature_manifest = json.loads((feature_root / "manifest.json").read_text(encoding="utf-8"))
     reference_manifest = json.loads((reference_root / "manifest.json").read_text(encoding="utf-8"))
     if feature_manifest.get("feature_shape_per_image") != reference_manifest.get("feature_shape_per_image"):
@@ -604,19 +659,39 @@ def run_evaluation(args: argparse.Namespace) -> None:
         "reference_root": str(reference_root),
         "device": args.device,
         "physical_gpu": physical_gpu,
+        "max_frames_per_stream": args.max_frames,
     }
+    ours_options = dict(normalize_patch_score=args.ours_normalize_patch_score, gain_shrinkage=args.ours_gain_shrinkage)
+    if set(V2_METHODS).intersection(methods):
+        run_config["ours_v2"] = dict(
+            gamma=args.ours_v2_gamma, ridge=0.03, rank_or_clusters=32,
+            direction="P0 -> stream", basis_source="P0 only", seed="sequence seed",
+            initial_statistics="P0 design second moment, zero cross moment",
+            update="one matched forward ridge update per frame, omit top 10 scoring patches",
+            threshold="identity P0 scores on the same 20 Static Calib frames",
+        )
+    if "OursV1" in methods:
+        defaults = OursV1(**ours_options)
+        run_config["ours_v1"] = {
+            **ours_options, "match_top_k": defaults.match_top_k, "temperature": defaults.temperature,
+            "process_noise_beta": defaults.process_noise_beta, "q0_fraction": defaults.NOISE_FRACTION,
+            "irls_quantile": defaults.TAIL_QUANTILE, "block_sizes": defaults.BLOCK_SIZES,
+            "weight_floor": "min(LOO frame minimum, LOO block q05)",
+            "distortion_cutoff": "maximum of four LOO frame means",
+        }
     (output_dir / "run_config.json").write_text(json.dumps(run_config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     results: list[dict[str, Any]] = []
-    sequence_path = stream_root / "sequences.csv"
+    rank_results: list[dict[str, Any]] = []
+    calibration_results: list[dict[str, Any]] = []
     for category in args.categories:
         for seed in args.seeds:
             frames = sorted(
                 [row for row in sequence_rows if row["category"] == category and int(row["seed"]) == seed],
                 key=lambda row: int(row["frame_index"]),
             )
-            if args.max_frames is None and len(frames) != int(stream_manifest["sequence_length"]):
-                raise ValueError(f"Expected {stream_manifest['sequence_length']} frames for {category}, seed {seed}, found {len(frames)}")
+            if args.max_frames is None and len(frames) != int(sequence_length):
+                raise ValueError(f"Expected {sequence_length} frames for {category}, seed {seed}, found {len(frames)}")
             if [int(row["frame_index"]) for row in frames] != list(range(len(frames))):
                 raise ValueError(f"Frame indices are not contiguous for {category}, seed {seed}")
             prototype_rows, calibration_rows = _load_reference_rows(
@@ -635,18 +710,28 @@ def run_evaluation(args: argparse.Namespace) -> None:
             calibration_feats = [reference_store.get(row, device) for row in calibration_rows]
             for method in methods:
                 oracle_feats = _oracle_features(frames, stream_store, device, seed) if method == "OfflineOracle" else None
-                model = _build_model(method, oracle_feats)
-                evaluation: StreamEvaluation = evaluate_stream(
-                    model=model,
-                    p0_feats=p0_feats,
-                    calibration_feats=calibration_feats,
-                    stream=_frame_iterator(frames, stream_store, device, args.max_frames),
-                    device=device,
-                    chunk_size=200,
-                    quantile=0.95,
-                )
+                if method in V2_METHODS:
+                    model = BASELINE_CLASSES[method](gamma=args.ours_v2_gamma, seed=seed)
+                elif method == "OursV1":
+                    model = OursV1(**ours_options)
+                else:
+                    model = _build_model(method, oracle_feats)
+                spectrum = B2ResidualSpectrum() if flow == "B2" and method == "OursV1" else None
+                stem = f"{method}__{category}__seed{seed}"
+                log_path = output_dir / "logs" / f"{stem}.csv"
+                journal = prediction_journal(log_path) if method == "OursV1" or method in V2_METHODS else nullcontext(None)
+                with journal as record_prediction:
+                    evaluation: StreamEvaluation = evaluate_stream(
+                        model=model, p0_feats=p0_feats, calibration_feats=calibration_feats,
+                        stream=_frame_iterator(frames, stream_store, device, args.max_frames),
+                        device=device, chunk_size=200, quantile=0.95,
+                        frame_observer=spectrum.collect if spectrum else None,
+                        record_prediction=record_prediction,
+                    )
                 selected_frames = frames[:args.max_frames] if args.max_frames is not None else frames
                 diagnostics = _flow_diagnostics(flow, selected_frames, evaluation.frame_rows)
+                diagnostics.update(_probe_summary(evaluation.frame_rows))
+                diagnostics.update(_event_diagnostics(flow, evaluation.frame_rows))
                 row = {
                     "flow": flow,
                     "method": method,
@@ -659,11 +744,16 @@ def run_evaluation(args: argparse.Namespace) -> None:
                     **diagnostics,
                 }
                 results.append(row)
-                _write_frame_log(
-                    output_dir / "logs" / f"{method}__{category}__seed{seed}.csv",
-                    evaluation.frame_rows,
-                    selected_frames,
-                )
+                _write_frame_log(log_path, evaluation.frame_rows, selected_frames)
+                key = dict(flow=flow, method=method, category=category, seed=seed)
+                if isinstance(model, OursV1):
+                    calibration_results.append({**key, **model.calibration_summary()})
+                    _save_summary(output_dir / "loo_calibration.csv", calibration_results, list(calibration_results[0]))
+                if spectrum is not None:
+                    for rank in spectrum.save(output_dir / "spectra" / f"{stem}.npz"):
+                        rank_results.append({**key, "start_frame": 400, "end_frame_exclusive": 800, **rank})
+                    if rank_results:
+                        _save_summary(output_dir / "oursv1_residual_rank.csv", rank_results, list(rank_results[0]))
                 _save_summary(output_dir / "summary.csv", results)
                 print(
                     f"{flow:2s} {method:12s} {category:14s} seed={seed} "
@@ -685,6 +775,9 @@ def main() -> None:
     parser.add_argument("--categories", nargs="+", default=DEFAULT_CATEGORIES)
     parser.add_argument("--seeds", nargs="+", type=int, default=DEFAULT_SEEDS)
     parser.add_argument("--methods", nargs="+", choices=METHOD_ORDER)
+    parser.add_argument("--ours-normalize-patch-score", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--ours-gain-shrinkage", type=float, default=0.5, help="Use 1 for the scalar-gain ablation")
+    parser.add_argument("--ours-v2-gamma", type=float, default=0.95)
     parser.add_argument("--max-frames", type=int)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--physical-gpu", type=int)
